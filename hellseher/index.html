@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hellseher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="stylesheet" href="../lib/party.css">
+<style>
+/* VOICE: mysterious but friendly trick-taking game
+   IDEA: a fortune teller's table: gold-edged cards on midnight velvet
+   PICTURE: the trick in the middle, trump card beside it, your hand below
+   COLOUR and TYPE: midnight violet, antique gold, four element colours; Cinzel + Figtree
+   LAYOUT: status, score table, table centre, bid/hand, actions docked */
+:root{color-scheme:dark;--bg:#110e22;--card:#1c1838;--line:#352f62;--ink:#f3efff;--soft:#aaa3cf;--acc:#e9c46a;--acc-ink:#1a1400;--head:'Cinzel',serif;
+--bgimg:radial-gradient(90% 55% at 50% 25%,#2b2360 0%,#110e22 65%) fixed,#110e22;
+--sr:#d64545;--sb:#3a7bd5;--sg:#2f9e5b;--sy:#d99a1e}
+h1,h2{font-weight:800}
+.wc{--w:60px;--sc:#888;width:var(--w);height:calc(var(--w)*1.45);border-radius:calc(var(--w)*.12);background:#fbf6e9;border:2px solid var(--acc);position:relative;flex:none;
+  box-shadow:0 3px 8px #0008;color:var(--sc);display:grid;place-items:center;padding:0;min-height:0;font-family:var(--head);font-weight:800}
+.wc.r{--sc:var(--sr)}.wc.b{--sc:var(--sb)}.wc.g{--sc:var(--sg)}.wc.y{--sc:var(--sy)}
+.wc .big{font-size:calc(var(--w)*.46);line-height:1}
+.wc .gl{position:absolute;font-size:calc(var(--w)*.2);line-height:1;font-family:Figtree,sans-serif}.wc .gl.a{left:7%;top:6%}.wc .gl.b{right:7%;bottom:6%}
+.wc.z{background:radial-gradient(circle at 50% 40%,#6d4bd1,#2a1b66);color:#ffe9a8}
+.wc.n{background:repeating-linear-gradient(135deg,#ece6d6 0 8px,#ddd5c0 8px 16px);color:#6b6253}
+.wc .lab{position:absolute;bottom:6%;left:0;right:0;text-align:center;font-size:calc(var(--w)*.15);font-family:Figtree,sans-serif;font-weight:800;letter-spacing:.02em}
+button.wc{cursor:pointer}button.wc:disabled{opacity:1;cursor:default;filter:brightness(.6) saturate(.6)}
+button.wc.can{transform:translateY(-8px);box-shadow:0 8px 16px #000a,0 0 0 3px var(--acc)}
+.banner{font-family:var(--head);font-size:clamp(22px,6vw,30px);line-height:1.15;margin:12px 0 4px}
+.banner.me{color:var(--acc)}
+.log{color:var(--soft);margin:0 0 10px;min-height:24px}
+.info{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.trump{display:flex;align-items:center;gap:10px}.trump .wc{--w:46px}
+.tbl td:first-child{white-space:nowrap}.tbl td.me{font-weight:800}.tbl tr.turn td{color:var(--acc)}
+.tbl .ok{color:#7ee2a8}.tbl .bad{color:#ff8a8a}
+.trick{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;min-height:150px;align-items:center;margin:14px 0;padding:16px;border-radius:22px;background:#ffffff0a;border:1px solid var(--line)}
+.trick figure{margin:0;display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--soft);font-weight:600}
+.trick .wc{--w:clamp(58px,17vw,74px)}
+.trick figure.win .wc{box-shadow:0 0 0 4px var(--acc),0 0 22px var(--acc)}
+.trick .empty{color:var(--soft)}
+.hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px 0 6px}
+.hand .wc{--w:clamp(54px,15vw,68px)}
+.bids{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.bids button{min-width:52px;font-size:18px}
+.suits{display:grid;grid-template-columns:1fr 1fr;gap:10px}.suits button{color:#fff;border:0;min-height:60px;font-size:17px}
+</style></head>
+<body>
+<main id="app"></main>
+<div class="dock hide" id="dock"><div></div></div>
+<script src="../lib/party.js"></script>
+<script>
+{
+const SU=['r','b','g','y'],SN={r:'Feuer',b:'Wasser',g:'Erde',y:'Luft'},GL={r:'▲',b:'●',g:'■',y:'◆'};
+const LEN={kurz:7,mittel:10,voll:99};
+function makeDeck(){let id=0;const d=[];for(const s of SU)for(let v=1;v<=13;v++)d.push({id:id++,s,v});for(let k=0;k<4;k++){d.push({id:id++,s:'z',v:0});d.push({id:id++,s:'n',v:0})}return shuffle(d)}
+const N=G=>G.order.length,idOf=(G,i)=>G.order[(i%N(G)+N(G))%N(G)],nm=(G,id)=>{const p=G.players.find(p=>p.id===id);return p?p.n:'?'};
+const leadSuit=t=>{for(const x of t){if(x.card.s==='z')return null;if(x.card.s!=='n')return x.card.s}return null};
+function legal(G,id,c){if(c.s==='z'||c.s==='n')return true;const l=leadSuit(G.trick);if(!l||c.s===l)return true;return!G.hands[id].some(h=>h.s===l)}
+function winner(t,trump){const z=t.find(x=>x.card.s==='z');if(z)return z.id;if(t.every(x=>x.card.s==='n'))return t[0].id;
+  const l=leadSuit(t);let best=null;for(const x of t){const c=x.card;if(c.s==='n')continue;
+    const rank=(c.s===trump?200:c.s===l?100:0)+c.v;if(!best||rank>best.rank)best={id:x.id,rank}}return best.id}
+function startRound(G){G.r++;const d=makeDeck();G.hands={};
+  for(let k=0;k<N(G);k++){const id=idOf(G,G.dealer+1+k);G.hands[id]=d.splice(0,G.r)}
+  G.trumpCard=d.length?d.shift():null;G.bids={};G.tricks={};G.order.forEach(id=>G.tricks[id]=0);G.trick=[];G.lastTrick=null;
+  if(!G.trumpCard||G.trumpCard.s==='n'){G.trump=null;G.sub='bid';G.turn=G.dealer+1}
+  else if(G.trumpCard.s==='z'){G.trump=null;G.sub='trump';G.turn=G.dealer}
+  else{G.trump=G.trumpCard.s;G.sub='bid';G.turn=G.dealer+1}
+  G.log=`Runde ${G.r}: ${G.r} ${G.r===1?'Karte':'Karten'} pro Person. `+(G.sub==='trump'?nm(G,idOf(G,G.dealer))+' wählt den Trumpf.':G.trump?'Trumpf ist '+SN[G.trump]+'.':'Diese Runde gibt es keinen Trumpf.')}
+function endRound(G){const row={r:G.r,d:{}};for(const id of G.order){const b=G.bids[id],t=G.tricks[id],delta=b===t?20+10*t:-10*Math.abs(b-t);G.scores[id]+=delta;row.d[id]={b,t,delta}}
+  G.hist.push(row);G.sub='roundEnd';if(G.r>=G.nR){G.ph='over';G.log='Das Spiel ist vorbei!'}else G.log='Runde '+G.r+' ist vorbei.'}
+
+Party({id:'hellseher',title:'Hellseher',sub:'Das Stich-Ansage-Spiel: Sag vorher, wie viele Stiche du holst – nur wer genau richtig liegt, punktet. 2–6 Spieler.',min:2,max:6,
+  options:[{k:'len',label:'Spiellänge',def:'mittel',choices:[['kurz','Kurz (7 Runden)'],['mittel','Mittel (10 Runden)'],['voll','Komplett']],note:'Komplett: so viele Runden, bis alle 60 Karten verteilt werden (bei 4 Spielern 15 Runden).'}],
+  rules:`<p>60 Karten: vier Elemente (Feuer, Wasser, Erde, Luft) mit den Werten 1–13, dazu 4 <b>Zauberer</b> und 4 <b>Narren</b>. In Runde 1 bekommt jeder 1 Karte, in Runde 2 zwei Karten usw. Die nächste Karte vom Stapel bestimmt den <b>Trumpf</b> (Narr = kein Trumpf, Zauberer = der Geber wählt).</p>
+  <p>Jeder sagt an, wie viele Stiche er holen wird. Dann wird gespielt: Die ausgespielte Farbe muss bedient werden, Zauberer und Narren darf man immer legen. Den Stich gewinnt der erste Zauberer, sonst der höchste Trumpf, sonst die höchste Karte der ausgespielten Farbe. Nur Narren: Der erste Narr gewinnt.</p>
+  <p><b>Punkte:</b> Ansage genau getroffen: 20 + 10 pro Stich. Daneben: −10 pro Stich Abweichung.</p>`,
+  start(G){G.order=G.players.map(p=>p.id);G.nR=Math.min(Math.floor(60/N(G)),LEN[G.opts.len]||10);G.r=0;G.dealer=Math.floor(Math.random()*N(G));
+    G.scores={};G.order.forEach(id=>G.scores[id]=0);G.hist=[];startRound(G)},
+  act(G,from,a,ctx){
+    if(a.t==='next'){if(from!==G.players[0].id||G.ph!=='play'||G.sub!=='roundEnd')return;G.dealer++;startRound(G);return}
+    if(G.ph!=='play')return;const cur=idOf(G,G.turn);if(from!==cur)return'Du bist gerade nicht dran';
+    if(a.t==='trump'&&G.sub==='trump'){if(!SU.includes(a.s))return;G.trump=a.s;G.sub='bid';G.turn=G.dealer+1;G.log=nm(G,from)+' wählt '+SN[a.s]+' als Trumpf.';return}
+    if(a.t==='bid'&&G.sub==='bid'){const n=a.n;if(!Number.isInteger(n)||n<0||n>G.r)return;G.bids[from]=n;G.log=nm(G,from)+' sagt '+n+' an.';G.turn++;
+      if(Object.keys(G.bids).length>=N(G)){G.sub='play';G.turn=G.dealer+1;G.log+=' Alle haben angesagt – los geht’s!'}return}
+    if(a.t==='play'&&G.sub==='play'){const h=G.hands[from],c=h.find(c=>c.id===a.id);if(!c)return;if(!legal(G,from,c))return'Du musst die ausgespielte Farbe bedienen';
+      h.splice(h.indexOf(c),1);G.trick.push({id:from,card:c});
+      if(G.trick.length<N(G)){G.turn++;return}
+      const w=winner(G.trick,G.trump);G.tricks[w]++;G.lastTrick={cards:G.trick,w};G.sub='trickEnd';G.log=nm(G,w)+' holt den Stich!';
+      ctx.later(()=>{G.trick=[];G.turn=G.order.indexOf(w);if(!G.hands[w].length)endRound(G);else G.sub='play'},1800);return}},
+  onLeave(G){if(G.ph==='play'){G.ph='over';G.sub='roundEnd';G.log='Ein Spieler hat das Spiel verlassen – Spiel beendet.'}},
+  view(G,id){const cur=idOf(G,G.turn),my=(G.hands[id]||[]).slice();
+    return{ph:G.ph,sub:G.sub,me:id,r:G.r,nR:G.nR,order:G.order,dealer:idOf(G,G.dealer),turn:cur,trump:G.trump,trumpCard:G.trumpCard,
+      hand:my,legal:G.sub==='play'&&cur===id?my.filter(c=>legal(G,id,c)).map(c=>c.id):[],bids:G.bids,tricks:G.tricks,scores:G.scores,
+      trick:G.sub==='trickEnd'&&G.lastTrick?G.lastTrick.cards:G.trick,trickWinner:G.sub==='trickEnd'&&G.lastTrick?G.lastTrick.w:'',
+      last:G.hist[G.hist.length-1]||null,log:G.log}},
+  render(v,el,api){
+    const nmv=id=>{const p=api.P(id);return p?p.n:'?'},myTurn=v.ph==='play'&&v.turn===api.me;
+    const ord={r:0,b:1,g:2,y:3,z:5,n:-1};const hand=v.hand.sort((a,b)=>ord[a.s]-ord[b.s]||a.v-b.v);
+    let banner,cls='';
+    if(v.ph==='over'){const top=Math.max(...v.order.map(id=>v.scores[id])),ws=v.order.filter(id=>v.scores[id]===top);banner=ws.length>1?'Gleichstand: '+ws.map(id=>id===api.me?'du':esc(nmv(id))).join(' & '):ws[0]===api.me?'🏆 Du hast gewonnen!':esc(nmv(ws[0]))+' hat gewonnen!';cls=ws.includes(api.me)?'me':''}
+    else if(v.sub==='roundEnd')banner='Runde '+v.r+' ist vorbei';
+    else if(v.sub==='trickEnd')banner=v.trickWinner===api.me?'Dein Stich!':esc(nmv(v.trickWinner))+' holt den Stich';
+    else if(myTurn){banner=v.sub==='trump'?'Wähle den Trumpf':v.sub==='bid'?'Wie viele Stiche holst du?':'Du bist dran – spiel eine Karte';cls='me'}
+    else banner=esc(nmv(v.turn))+(v.sub==='bid'?' sagt an …':v.sub==='trump'?' wählt den Trumpf …':' ist dran …');
+    const trumpBox=`<div class="trump">${v.trumpCard?card(v.trumpCard):''}<div><div class="status">Trumpf</div><b>${v.trump?SN[v.trump]+' '+GL[v.trump]:v.sub==='trump'?'wird gewählt …':'kein Trumpf'}</b></div></div>`;
+    const sorted=v.ph==='over'?[...v.order].sort((a,b)=>v.scores[b]-v.scores[a]):v.order;
+    const showRound=v.sub==='roundEnd'&&v.last;
+    const table=`<table class="tbl"><tr><th>Spieler</th><th class="n">Ansage</th><th class="n">Stiche</th>${showRound?'<th class="n">Runde</th>':''}<th class="n">Punkte</th></tr>${sorted.map(id=>{const p=api.P(id)||{c:'#888'};const d=showRound?v.last.d[id]:null;
+      return`<tr class="${id===v.turn&&v.ph==='play'&&v.sub!=='roundEnd'&&v.sub!=='trickEnd'?'turn':''}"><td class="${id===api.me?'me':''}"><span class="dot" style="background:${esc(p.c)}"></span>${esc(nmv(id))}${id===v.dealer?' <span class="you">· Geber</span>':''}</td>
+      <td class="n">${v.bids[id]??'–'}</td><td class="n">${v.tricks[id]??0}</td>${d?`<td class="n ${d.delta>=0?'ok':'bad'}">${d.delta>0?'+':''}${d.delta}</td>`:''}<td class="n"><b>${v.scores[id]}</b></td></tr>`}).join('')}</table>`;
+    const trick=v.trick.length?v.trick.map(x=>`<figure class="${x.id===v.trickWinner?'win':''}">${card(x.card)}<figcaption>${esc(nmv(x.id))}</figcaption></figure>`).join(''):`<span class="empty">${v.sub==='bid'||v.sub==='trump'?'Ansagen laufen …':v.sub==='roundEnd'?'Runde beendet':'Noch keine Karte im Stich'}</span>`;
+    let action='';
+    if(myTurn&&v.sub==='bid')action=`<div class="card"><h2>Deine Ansage</h2><div class="bids">${Array.from({length:v.r+1},(_,n)=>`<button data-bid="${n}">${n}</button>`).join('')}</div></div>`;
+    if(myTurn&&v.sub==='trump')action=`<div class="card"><h2>Trumpf wählen</h2><div class="suits">${SU.map(s=>`<button data-s="${s}" style="background:var(--s${s})">${GL[s]} ${SN[s]}</button>`).join('')}</div></div>`;
+    el.innerHTML=`<div class="banner ${cls}">${banner}</div><p class="log">${esc(v.log)}</p>
+      <div class="info"><span class="status">Runde ${v.r} von ${v.nR}</span>${trumpBox}</div>
+      <div class="trick">${trick}</div>${action}
+      ${v.ph==='over'?'':`<div class="hand">${hand.map(c=>{const ok=v.legal.includes(c.id);return card(c,`data-id="${c.id}" ${ok?'':'disabled'}`,ok?' can':'')}).join('')}</div>`}
+      <div class="card">${table}</div>`;
+    el.querySelectorAll('[data-bid]').forEach(b=>b.onclick=()=>api.act({t:'bid',n:+b.dataset.bid}));
+    el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>api.act({t:'trump',s:b.dataset.s}));
+    el.querySelectorAll('button.wc[data-id]').forEach(b=>b.onclick=()=>{el.querySelectorAll('button.wc[data-id]').forEach(x=>x.disabled=true);api.act({t:'play',id:+b.dataset.id})});
+    if(v.ph==='over')api.dock(api.isHost?`<button class="pri" id="again">Neues Spiel</button>`:`<button disabled>Warte auf den Host …</button>`);
+    else if(v.sub==='roundEnd')api.dock(api.isHost?`<button class="pri" id="next">Nächste Runde</button>`:`<button disabled>Warte auf den Host …</button>`);
+    else api.dock('');
+    const q=s=>document.querySelector(s);if(q('#again'))q('#again').onclick=()=>api.toLobby();if(q('#next'))q('#next').onclick=()=>api.act({t:'next'});
+  }});
+function card(c,attrs,cls){const tag=attrs?'button':'div';
+  if(c.s==='z')return`<${tag} class="wc z${cls||''}" ${attrs||''} aria-label="Zauberer"><span class="big">✦</span><span class="lab">ZAUBERER</span></${tag}>`;
+  if(c.s==='n')return`<${tag} class="wc n${cls||''}" ${attrs||''} aria-label="Narr"><span class="big">☾</span><span class="lab">NARR</span></${tag}>`;
+  return`<${tag} class="wc ${c.s}${cls||''}" ${attrs||''} aria-label="${SN[c.s]} ${c.v}"><span class="big">${c.v}</span><span class="gl a">${GL[c.s]}</span><span class="gl b">${GL[c.s]}</span></${tag}>`}
+}
+</script>
+</body>
+</html>
