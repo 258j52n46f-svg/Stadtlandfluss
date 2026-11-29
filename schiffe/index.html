@@ -38,26 +38,29 @@ button:disabled{opacity:.45;cursor:default}
 .you{color:var(--soft);font-weight:400;font-size:14px}
 .board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;width:100%;max-width:440px;margin:0 auto;padding:6px;border-radius:14px;background:var(--sea);border:1px solid var(--line)}
 .board.small{max-width:300px}
-.cell{aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:5px;background:var(--water);position:relative;display:block;width:100%}
-.cell.fire{cursor:crosshair}.cell.fire:hover{background:var(--water2)}
-.cell.ship{background:var(--ship)}
-.cell.sunk{background:var(--sunk)}
-.cell.hit::after,.cell.miss::after{content:"";position:absolute;inset:0;margin:auto;border-radius:50%}
-.cell.hit::after{width:62%;height:62%;background:var(--hit);box-shadow:0 0 10px var(--hit)}
-.cell.miss::after{width:26%;height:26%;background:var(--miss);opacity:.85}
-.cell.new{animation:boom .6s ease-out}
-@keyframes boom{0%{transform:scale(1.35);filter:brightness(2)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.cell.new{animation:none}}
+.cell{aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:5px;background:var(--water);display:block;width:100%;z-index:0}
+.cell:disabled{opacity:1;cursor:default}
+.cell.fire{cursor:crosshair;background:var(--water2)}.cell.fire:hover,.cell.fire:active{background:#2a6aa8}
+.shipv{pointer-events:none;z-index:1;position:relative;filter:drop-shadow(0 2px 2px #0008)}.shipv svg{position:absolute;inset:0;width:100%;height:100%}
+.mark{pointer-events:none;z-index:2;display:grid;place-items:center}
+.mark::after{content:"";border-radius:50%}
+.mark.h::after{width:56%;height:56%;background:var(--hit);box-shadow:0 0 12px var(--hit),0 0 0 3px #ffb08c66}
+.mark.m::after{width:24%;height:24%;background:var(--miss);opacity:.85}
+.mark.new{animation:boom .6s ease-out}
+@keyframes boom{0%{transform:scale(2.2);filter:brightness(2)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.mark.new{animation:none}}
+.strip{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.pchip{display:flex;align-items:center;gap:4px;border:1.5px solid var(--line);border-radius:12px;padding:6px 10px;font-weight:600;font-size:15px}
+.pchip small{font-weight:400;color:var(--soft);margin-left:4px}
+.pchip.shoot{border-color:var(--hit);box-shadow:0 0 0 2px #ff5a3655}
+.pchip.target{border-style:dashed;border-color:var(--ink)}
+.pchip.out{opacity:.45;text-decoration:line-through}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px;font-weight:600}
 .chip.done{opacity:.4;text-decoration:line-through}
 .banner{font-family:'Russo One',sans-serif;font-size:clamp(22px,6vw,30px);line-height:1.15;margin:4px 0 6px}
 .banner.me{color:var(--hit)}
 .log{color:var(--soft);min-height:24px;margin:0 0 10px}
-.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:0 0 10px}
-.tabs button{flex:none;font-weight:600;display:flex;align-items:center;gap:2px;padding:8px 12px}
-.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.tabs small{font-weight:400;margin-left:6px;opacity:.8}
 .dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%)}
 .dock>div{max-width:560px;margin:0 auto;display:flex;gap:10px}.dock button{flex:1}
 .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:9;max-width:90vw}
@@ -144,12 +147,12 @@ function handle(from,d){if(!isHost||!d||typeof d!=='object')return;const me=P(fr
   if(d.t==='fleet'&&S.ph==='lobby'){if(d.ships===null){me.ready=false;delete fleets[from]}else if(valid(d.ships)){fleets[from]=d.ships.map(s=>[...s]);me.ready=true}bc();return}
   if(d.t==='start'&&from===myId&&S.ph==='lobby'){const ps=S.players;if(ps.length<2||!ps.every(p=>p.ready))return;
     S.ph='play';ps.forEach(p=>{p.alive=true;p.shots={};p.sunk=[]});S.turn=ps[Math.floor(Math.random()*ps.length)].id;S.last=null;S.winner='';bc();return}
-  if(d.t==='shot'&&S.ph==='play'){if(from!==S.turn)return;const tg=P(d.target),cell=d.cell;
+  if(d.t==='shot'&&S.ph==='play'){if(from!==S.turn)return;const tg=P(nextTurn(from)),cell=d.cell;
     if(!tg||tg.id===from||!tg.alive||!Number.isInteger(cell)||cell<0||cell>=N*N||tg.shots[cell])return;
     const fl=fleets[tg.id]||[],ship=fl.find(s=>s.includes(cell));let r='miss';
     if(ship){tg.shots[cell]='h';r='hit';if(ship.every(x=>tg.shots[x]==='h')){tg.sunk.push(ship);r='sunk';if(tg.sunk.length>=fl.length){tg.alive=false;r='out'}}}else tg.shots[cell]='m';
     S.last={by:from,target:tg.id,cell,r,at:Date.now()};
-    if(!checkEnd()&&r==='miss')S.turn=nextTurn(from);bc();return}
+    if(!checkEnd())S.turn=nextTurn(from);bc();return}
   if(d.t==='again'&&from===myId&&S.ph==='over'){S.ph='lobby';S.players=S.players.filter(p=>!p.left);
     S.players.forEach(p=>{p.ready=false;p.alive=true;p.shots={};p.sunk=[]});fleets={};S.turn='';S.last=null;S.winner='';bc()}
 }
@@ -172,7 +175,20 @@ $('#join').onclick=()=>{const n=getName();const c=$('#joincode').value.trim().to
 function header(){return`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><div class="status">Spielcode</div><span class="code">${esc(code)}</span></div><button id="leave" style="flex:none">Verlassen</button></div>`}
 function bindCommon(){const l=$('#leave');if(l)l.onclick=()=>{try{peer&&peer.destroy()}catch(e){}location.reload()}}
 function setDock(h){dock.classList.toggle('hide',!h);dock.firstElementChild.innerHTML=h||''}
-function board(cls,cellFn){let h=`<div class="board ${cls}">`;for(let i=0;i<N*N;i++){const o=cellFn(i);h+=`<button class="cell ${o.c}" data-c="${i}" ${o.dis?'disabled style="opacity:1;cursor:default"':''} aria-label="Feld ${String.fromCharCode(65+rc(i)[0])}${rc(i)[1]+1}"></button>`}return h+'</div>'}
+function shipSVG(len,h,sunk){const W=len*100,hull=sunk?'#5b2a22':'#7f95aa',deck=sunk?'#3b211c':'#c3d0dc',dark=sunk?'#24110e':'#3f5466',hi=sunk?'#7a3a2e':'#a9bccd';
+  const lay={2:[['b',.36],['t',.74]],3:[['t',.2],['b',.47],['t',.78]],4:[['t',.14],['t',.31],['b',.53],['t',.8]],5:[['t',.12],['t',.27],['b',.47],['t',.67],['t',.84]]}[len]||[['b',.5]];
+  let parts=`<path d="M14 14 L${W-50} 14 Q${W-4} 50 ${W-50} 86 L14 86 Q5 86 5 76 L5 24 Q5 14 14 14 Z" fill="${hull}" stroke="${dark}" stroke-width="3"/>
+  <path d="M16 24 L${W-54} 24 Q${W-20} 50 ${W-54} 76 L16 76 Z" fill="${deck}" opacity=".55"/><line x1="12" y1="18" x2="${W-52}" y2="18" stroke="${hi}" stroke-width="2"/>`;
+  for(const[k,f]of lay){const x=Math.round(W*f);if(k==='b')parts+=`<rect x="${x-17}" y="30" width="34" height="40" rx="5" fill="${hi}" stroke="${dark}" stroke-width="2.5"/><rect x="${x-10}" y="37" width="20" height="6" rx="2" fill="${dark}"/>`;
+    else parts+=`<rect x="${x}" y="46" width="30" height="8" rx="2" fill="${dark}"/><circle cx="${x}" cy="50" r="14" fill="${hi}" stroke="${dark}" stroke-width="2.5"/>`}
+  if(sunk)parts+=`<path d="M${W*.3} 26 L${W*.38} 50 L${W*.33} 74 M${W*.62} 28 L${W*.7} 52 L${W*.66} 72" stroke="#ff5a36" stroke-width="3" fill="none" opacity=".8"/>`;
+  return h?`<svg viewBox="0 0 ${W} 100" preserveAspectRatio="none">${parts}</svg>`:`<svg viewBox="0 0 100 ${W}" preserveAspectRatio="none"><g transform="translate(100,0) rotate(90)">${parts}</g></svg>`}
+function board(cls,o){const ships=o.ships||[],marks=o.marks||{};let h=`<div class="board ${cls}">`;
+  for(let i=0;i<N*N;i++){const[r,c]=rc(i),f=o.fire&&o.fire(i);h+=`<button class="cell${f?' fire':''}" data-c="${i}" style="grid-area:${r+1}/${c+1}" ${f||o.tap?'':'disabled'} aria-label="Feld ${String.fromCharCode(65+r)}${c+1}"></button>`}
+  for(const sh of ships){const cs=[...sh.cells].sort((a,b)=>a-b),[r,c]=rc(cs[0]),hz=cs.length<2||cs[1]-cs[0]===1;
+    h+=`<div class="shipv" style="grid-row:${r+1}/span ${hz?1:cs.length};grid-column:${c+1}/span ${hz?cs.length:1}">${shipSVG(cs.length,hz,sh.sunk)}</div>`}
+  for(const k in marks){const i=+k,[r,c]=rc(i);if(marks[k]==='h'||marks[k]==='m')h+=`<div class="mark ${marks[k]}${o.newCell===i?' new':''}" style="grid-area:${r+1}/${c+1}"></div>`}
+  return h+'</div>'}
 function playerRows(){return S.players.map(p=>`<li><span><span class="dot" style="background:${esc(p.c)}"></span><b>${esc(p.n)}</b>${p.id===myId?' <span class="you">(du)</span>':''}${p.id===S.players[0].id?' <span class="you">· Host</span>':''}</span><span class="you">${p.ready?'✓ bereit':'platziert …'}</span></li>`).join('')}
 
 function render(){if(!S)return;const me=P(myId);
@@ -184,11 +200,11 @@ function renderLobby(me){
   const left=remaining(),occ=new Set(myShips.flat());
   const chips=(()=>{const l=[...left];return FLEET.map(len=>{const i=l.indexOf(len);if(i>=0){l.splice(i,1);return`<span class="chip">${len}er</span>`}return`<span class="chip done">${len}er</span>`}).join('')})();
   app.innerHTML=header()+`
-  <p class="sub" style="margin-top:10px">Freunde öffnen diese Website und geben den Code ein (2–4 Spieler).</p>
+  <p class="sub" style="margin-top:10px">Freunde öffnen diese Website und geben den Code ein (2–4 Spieler). Es wird reihum geschossen – jeder immer auf den nächsten Spieler in der Liste.</p>
   <div class="card"><h2>Deine Flotte platzieren</h2>
     <p class="status" style="margin:0">${me.ready?'Du bist bereit. Zum Ändern auf „Doch nicht bereit“ tippen.':left.length?`Tippe aufs Feld, um dein ${left[0]}er-Schiff zu setzen. Tippe auf ein Schiff, um es zu entfernen.`:'Alle Schiffe gesetzt – tippe auf „Bereit“.'}</p>
     <div class="chips">${chips}</div>
-    ${board('',i=>({c:occ.has(i)?'ship':'',dis:me.ready}))}
+    ${board('',{ships:myShips.map(c=>({cells:c})),tap:!me.ready})}
     <div class="row" style="margin-top:12px">
       <button id="rot" ${me.ready?'disabled':''}>${horiz?'↔ Waagerecht':'↕ Senkrecht'}</button>
       <button id="rnd" ${me.ready?'disabled':''}>Zufällig</button>
@@ -210,31 +226,30 @@ function renderLobby(me){
 }
 
 function renderGame(me){
-  const others=S.players.filter(p=>p.id!==myId);
-  if(!others.some(p=>p.id===sel&&p.alive)){const a=others.find(p=>p.alive);sel=a?a.id:(others[0]?others[0].id:'')}
-  const tg=P(sel),myTurn=S.ph==='play'&&S.turn===myId&&me.alive,turnP=P(S.turn),L=S.last;
-  if(L&&L.at!==seenAt){seenAt=L.at;if(L.target===myId&&L.r!=='miss')try{navigator.vibrate&&navigator.vibrate(250)}catch(e){}}
+  const L=S.last,playing=S.ph==='play',turnP=P(S.turn),tg=playing?P(nextTurn(S.turn)):null,myTurn=playing&&S.turn===myId&&me.alive;
+  if(L&&L.at!==seenAt){seenAt=L.at;try{if(navigator.vibrate){if(L.target===myId&&L.r!=='miss')navigator.vibrate(250);else if(S.turn===myId)navigator.vibrate(60)}}catch(e){}}
   let banner,cls='';
   if(S.ph==='over'){const w=P(S.winner);banner=w?(w.id===myId?'🏆 Du hast gewonnen!':esc(w.n)+' hat gewonnen!'):'Spiel vorbei';cls=w&&w.id===myId?'me':''}
-  else if(!me.alive)banner='Du bist raus – schau weiter zu';
-  else if(myTurn){banner='Du bist dran – feuer!';cls='me'}
-  else banner=esc(turnP?turnP.n:'?')+' ist dran …';
-  const res={miss:'Wasser.',hit:'Treffer! Nochmal schießen.',sunk:'Schiff versenkt! Nochmal schießen.',out:'Komplette Flotte versenkt – raus!'};
-  const log=L?`${esc(P(L.by)?P(L.by).n:'?')} → ${esc(P(L.target)?P(L.target).n:'?')}: ${res[L.r]||''}`:'Der erste Schuss fällt gleich.';
-  const sunkSet=p=>new Set((p.sunk||[]).flat());
-  const tSunk=tg?sunkSet(tg):new Set(),mSunk=sunkSet(me),occ=new Set(myShips.flat());
-  const isNew=(p,i)=>L&&L.target===p.id&&L.cell===i?' new':'';
+  else if(myTurn){banner='Du schießt auf '+esc(tg?tg.n:'?')+' – feuer!';cls='me'}
+  else if(tg&&tg.id===myId){banner=esc(turnP?turnP.n:'?')+' schießt auf dich!';cls='me'}
+  else banner=esc(turnP?turnP.n:'?')+' schießt auf '+esc(tg?tg.n:'?')+' …';
+  if(!me.alive&&S.ph!=='over')banner='Du bist raus – '+banner;
+  const res={miss:'Wasser.',hit:'Treffer!',sunk:'Schiff versenkt!',out:'Komplette Flotte versenkt – raus!'};
+  const log=L?`Letzter Schuss: ${esc(P(L.by)?P(L.by).n:'?')} → ${esc(P(L.target)?P(L.target).n:'?')}: ${res[L.r]||''}`:'Der erste Schuss fällt gleich.';
+  const left=p=>FLEET.length-(p.sunk||[]).length;
+  const strip=S.players.map(p=>`<span class="pchip${playing&&p.id===S.turn?' shoot':''}${tg&&p.id===tg.id?' target':''}${p.alive?'':' out'}"><span class="dot" style="background:${esc(p.c)}"></span>${esc(p.n)}${p.id===myId?' (du)':''}<small>${playing&&p.id===S.turn?'🔫 ':''}${tg&&p.id===tg.id?'🎯 ':''}${p.alive?left(p)+'/'+FLEET.length:p.left?'weg':'raus'}</small></span>`).join('');
+  const mSunk=new Set((me.sunk||[]).map(s=>[...s].sort((a,b)=>a-b).join()));
+  const myBoard=cls2=>board(cls2,{ships:myShips.map(c=>({cells:c,sunk:mSunk.has([...c].sort((a,b)=>a-b).join())})),marks:me.shots,newCell:L&&L.target===myId?L.cell:-1});
+  const enemy=p=>board('',{ships:(p.sunk||[]).map(c=>({cells:c,sunk:true})),marks:p.shots,newCell:L&&L.target===p.id?L.cell:-1,fire:myTurn&&p.id===(tg&&tg.id)?(i=>!p.shots[i]):null});
+  const showEnemy=tg&&tg.id!==myId?tg:(S.ph==='over'?null:null);
   app.innerHTML=header()+`
   <div class="banner ${cls}" style="margin-top:14px">${banner}</div>
   <p class="log">${log}</p>
-  <div class="tabs">${others.map(p=>`<button data-p="${esc(p.id)}" class="${p.id===sel?'on':''}"><span class="dot" style="background:${esc(p.c)}"></span>${esc(p.n)}<small>${p.alive?(FLEET.length-(p.sunk||[]).length)+'/'+FLEET.length+' Schiffe':p.left?'weg':'raus'}</small></button>`).join('')}</div>
-  ${tg?`<div class="card" style="padding:12px"><h2 style="margin-bottom:8px">Ziel: ${esc(tg.n)}${tg.alive?'':' (raus)'}</h2>
-    ${board('',i=>{const s=tg.shots[i];return{c:(tSunk.has(i)?'sunk ':'')+(s==='h'?'hit':s==='m'?'miss':myTurn&&tg.alive?'fire':'')+isNew(tg,i),dis:!(myTurn&&tg.alive&&!s)}})}
+  <div class="strip">${strip}</div>
+  ${showEnemy?`<div class="card" style="padding:12px"><h2 style="margin-bottom:8px">${myTurn?'Ziel':'Meer von'}: ${esc(showEnemy.n)}</h2>${enemy(showEnemy)}
     <div class="legend"><span><i style="background:var(--hit)"></i>Treffer</span><span><i style="background:var(--miss)"></i>Wasser</span><span><i style="background:var(--sunk)"></i>Versenkt</span></div></div>`:''}
-  <div class="card" style="padding:12px"><h2 style="margin-bottom:8px">Deine Flotte <span class="you">${FLEET.length-(me.sunk||[]).length}/${FLEET.length} übrig</span></h2>
-    ${board('small',i=>{const s=me.shots[i];return{c:(mSunk.has(i)?'sunk ':occ.has(i)?'ship ':'')+(s==='h'?'hit':s==='m'?'miss':'')+isNew(me,i),dis:true}})}</div>`;
-  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{sel=b.dataset.p;render()});
-  if(myTurn&&tg&&tg.alive)app.querySelectorAll('.cell.fire').forEach(b=>b.onclick=()=>{b.disabled=true;send({t:'shot',target:tg.id,cell:+b.dataset.c})});
+  <div class="card" style="padding:12px"><h2 style="margin-bottom:8px">Deine Flotte <span class="you">${left(me)}/${FLEET.length} übrig</span></h2>${myBoard(showEnemy?'small':'')}</div>`;
+  if(myTurn)app.querySelectorAll('.cell.fire').forEach(b=>b.onclick=()=>{app.querySelectorAll('.cell.fire').forEach(x=>x.disabled=true);send({t:'shot',cell:+b.dataset.c})});
   setDock(S.ph==='over'?(isHost?`<button class="pri" id="again">Nochmal spielen</button>`:`<button disabled>Warte auf den Host …</button>`):'');
   const ag=$('#again');if(ag)ag.onclick=()=>send({t:'again'});
 }
