@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schiffe versenken</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+/* VOICE: tense, playful naval battle among friends
+   IDEA: a ship's plotting table at night: sea charts with grid squares
+   PICTURE: the target sea chart itself, large, tap to fire
+   COLOUR and TYPE: deep navy sea, steel-grey hulls, signal orange for hits; Russo One + Figtree
+   LAYOUT: one column: status, opponent tabs, target chart, own fleet; action docked at the bottom */
+:root{color-scheme:dark;--bg:#071a2d;--sea:#0d2c4b;--water:#134270;--water2:#1a5288;--ink:#eaf4ff;--soft:#9db9d8;
+--hit:#ff5a36;--miss:#d6e8f8;--ship:#93a7ba;--sunk:#6b2a20;--ok:#5fe0a0;--line:#25588a;--card:#0c2643}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+background:radial-gradient(120% 60% at 50% 0%,#12395f 0%,var(--bg) 60%) fixed,var(--bg)}
+main{max-width:560px;margin:0 auto;padding:22px 16px 130px}
+h1{font-family:'Russo One',sans-serif;font-weight:400;font-size:clamp(34px,9vw,48px);line-height:1.05;margin:6px 0 4px}
+h2{font-family:'Russo One',sans-serif;font-weight:400;font-size:21px;margin:0 0 10px;line-height:1.15}
+.sub{color:var(--soft);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 6px;color:var(--soft)}
+input[type=text]{width:100%;font:inherit;font-size:17px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+input:focus,button:focus-visible{outline:3px solid var(--hit);outline-offset:1px}
+button{font:inherit;font-weight:800;min-height:46px;padding:10px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--sea);color:var(--ink);cursor:pointer}
+button.pri{background:var(--hit);border-color:var(--hit);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>input{flex:1 1 160px}.row>button{flex:1 1 auto}
+.code{font-family:'Russo One',sans-serif;font-size:40px;letter-spacing:.14em;line-height:1;color:#fff}
+.status{font-size:14px;color:var(--soft)}
+.players{list-style:none;margin:0;padding:0}.players li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.players li:last-child{border:0}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.you{color:var(--soft);font-weight:400;font-size:14px}
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;width:100%;max-width:440px;margin:0 auto;padding:6px;border-radius:14px;background:var(--sea);border:1px solid var(--line)}
+.board.small{max-width:300px}
+.cell{aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:5px;background:var(--water);position:relative;display:block;width:100%}
+.cell.fire{cursor:crosshair}.cell.fire:hover{background:var(--water2)}
+.cell.ship{background:var(--ship)}
+.cell.sunk{background:var(--sunk)}
+.cell.hit::after,.cell.miss::after{content:"";position:absolute;inset:0;margin:auto;border-radius:50%}
+.cell.hit::after{width:62%;height:62%;background:var(--hit);box-shadow:0 0 10px var(--hit)}
+.cell.miss::after{width:26%;height:26%;background:var(--miss);opacity:.85}
+.cell.new{animation:boom .6s ease-out}
+@keyframes boom{0%{transform:scale(1.35);filter:brightness(2)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.cell.new{animation:none}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px;font-weight:600}
+.chip.done{opacity:.4;text-decoration:line-through}
+.banner{font-family:'Russo One',sans-serif;font-size:clamp(22px,6vw,30px);line-height:1.15;margin:4px 0 6px}
+.banner.me{color:var(--hit)}
+.log{color:var(--soft);min-height:24px;margin:0 0 10px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:0 0 10px}
+.tabs button{flex:none;font-weight:600;display:flex;align-items:center;gap:2px;padding:8px 12px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs small{font-weight:400;margin-left:6px;opacity:.8}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%)}
+.dock>div{max-width:560px;margin:0 auto;display:flex;gap:10px}.dock button{flex:1}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:9;max-width:90vw}
+.hide{display:none!important}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--soft);justify-content:center;margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style></head>
+<body>
+<main id="app">
+  <h1>Schiffe versenken</h1>
+  <p class="sub">Für 2 bis 4 Spieler, jeder auf seinem eigenen Handy. Kein Login nötig.</p>
+  <div class="card">
+    <label for="name">Dein Name</label>
+    <input type="text" id="name" maxlength="16" autocomplete="nickname" placeholder="z. B. Leon">
+  </div>
+  <div class="card">
+    <button class="pri" id="create" style="width:100%">Neues Spiel erstellen</button>
+    <p class="status" style="text-align:center;margin:12px 0">oder mit Code beitreten</p>
+    <div class="row"><input type="text" id="joincode" maxlength="4" placeholder="CODE" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.15em"><button id="join">Beitreten</button></div>
+  </div>
+  <p class="status" id="conn"></p>
+</main>
+<div class="dock hide" id="dock"><div></div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const N=8,FLEET=[4,3,3,2,2],PFX='schiffeversenken-lx7q-',COLORS=['#ff6b35','#ffd23f','#5fe0a0','#ff7eb6'];
+const app=$('#app'),dock=$('#dock');
+let peer=null,isHost=false,myId='',code='',conns=new Map(),hostConn=null,S=null,fleets={},myShips=[],horiz=true,sel='',seenAt=0,wake=null;
+
+$('#name').value=LS.get('svk-name',LS.get('slf-name',''));
+$('#conn').textContent=window.Peer?'Freunde öffnen einfach diese Website und geben deinen Code ein.':'Die Verbindungs-Bibliothek konnte nicht geladen werden – bitte Internet prüfen und neu laden.';
+
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function newCode(){const a='ABCDEFGHJKLMNPRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+async function keepAwake(){try{if(navigator.wakeLock&&document.visibilityState==='visible')wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(peer)keepAwake()});
+
+/* ---------- fleet helpers ---------- */
+const rc=i=>[Math.floor(i/N),i%N];
+function shipCells(start,len,h){const[r,c]=rc(start);const out=[];for(let k=0;k<len;k++){const rr=h?r:r+k,cc=h?c+k:c;if(rr>=N||cc>=N)return null;out.push(rr*N+cc)}return out}
+function valid(ships){if(!Array.isArray(ships)||ships.length!==FLEET.length)return false;
+  const L=ships.map(s=>Array.isArray(s)?s.length:0).sort((a,b)=>b-a).join();if(L!==[...FLEET].sort((a,b)=>b-a).join())return false;
+  const seen=new Set();for(const s of ships){if(!s.every(x=>Number.isInteger(x)&&x>=0&&x<N*N))return false;const ss=[...s].sort((a,b)=>a-b);
+    const h=rc(ss[0])[0]===rc(ss[1])[0];for(let k=1;k<ss.length;k++){if(ss[k]-ss[k-1]!==(h?1:N))return false;if(h&&rc(ss[k])[0]!==rc(ss[0])[0])return false}
+    for(const x of ss){if(seen.has(x))return false;seen.add(x)}}return true}
+function randomFleet(){for(let t=0;t<200;t++){const occ=new Set(),out=[];let ok=true;
+  for(const len of FLEET){let placed=false;for(let a=0;a<300&&!placed;a++){const cells=shipCells(Math.floor(Math.random()*N*N),len,Math.random()<.5);
+    if(cells&&cells.every(x=>!occ.has(x))){cells.forEach(x=>occ.add(x));out.push(cells);placed=true}}if(!placed){ok=false;break}}if(ok)return out}return[]}
+function remaining(){const left=[...FLEET];myShips.forEach(s=>{const i=left.indexOf(s.length);if(i>=0)left.splice(i,1)});return left}
+
+/* ---------- networking ---------- */
+function connect(c,host,name){return new Promise((res,rej)=>{
+  const id=PFX+c.toLowerCase();const p=host?new Peer(id):new Peer();let done=false;
+  const fail=m=>{if(done)return;done=true;try{p.destroy()}catch(e){}rej(new Error(m))};
+  const to=setTimeout(()=>fail(host?'Server nicht erreichbar':'Spiel nicht gefunden – stimmt der Code und ist der Host online?'),12000);
+  p.on('error',e=>{const t=e&&e.type;if(t==='unavailable-id')fail('taken');else if(t==='peer-unavailable')fail('Spiel nicht gefunden – stimmt der Code und ist der Host online?');else if(!done)fail('Verbindung fehlgeschlagen')});
+  p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
+  p.on('open',pid=>{myId=pid;
+    if(host){done=true;clearTimeout(to);peer=p;S={ph:'lobby',players:[],turn:'',last:null,winner:''};fleets={};
+      handle(myId,{t:'join',n:name});
+      p.on('connection',cn=>{cn.on('open',()=>conns.set(cn.peer,cn));cn.on('data',d=>handle(cn.peer,d));
+        let g=false;const gone=()=>{if(g)return;g=true;conns.delete(cn.peer);leaveP(cn.peer)};cn.on('close',gone);cn.on('error',gone)});
+      res()}
+    else{hostConn=p.connect(id,{reliable:true});
+      hostConn.on('open',()=>{done=true;clearTimeout(to);peer=p;hostConn.send({t:'join',n:name});res()});
+      hostConn.on('data',d=>{if(d&&d.t==='state'&&d.s&&Array.isArray(d.s.players)){S=d.s;render()}else if(d&&d.t==='err')toast(String(d.m))});
+      hostConn.on('close',()=>{if(done){toast('Verbindung zum Host verloren');if(S){S.lost=true;render()}}})}})})}
+
+function send(m){if(isHost)handle(myId,m);else if(hostConn&&hostConn.open)hostConn.send(m);else toast('Keine Verbindung zum Host')}
+function reply(to,m){if(to===myId)toast(m.m);else{const c=conns.get(to);try{c&&c.send(m)}catch(e){}}}
+function bc(){const m={t:'state',s:S};conns.forEach(c=>{try{c.open&&c.send(m)}catch(e){}});render()}
+const P=id=>S.players.find(p=>p.id===id);
+function nextTurn(from){const ps=S.players,i=ps.findIndex(p=>p.id===from);for(let k=1;k<=ps.length;k++){const p=ps[(i+k)%ps.length];if(p.alive)return p.id}return from}
+function checkEnd(){const alive=S.players.filter(p=>p.alive);if(alive.length<=1){S.ph='over';S.winner=alive[0]?alive[0].id:'';return true}return false}
+
+function handle(from,d){if(!isHost||!d||typeof d!=='object')return;const me=P(from);
+  if(d.t==='join'){if(me)return;if(S.ph!=='lobby'){reply(from,{t:'err',m:'Das Spiel läuft schon'});return}
+    if(S.players.length>=4){reply(from,{t:'err',m:'Das Spiel ist voll (max. 4)'});return}
+    const used=S.players.map(p=>p.c);S.players.push({id:from,n:String(d.n||'Spieler').slice(0,16),ready:false,alive:true,left:false,shots:{},sunk:[],c:COLORS.find(c=>!used.includes(c))||COLORS[0]});bc();return}
+  if(!me)return;
+  if(d.t==='fleet'&&S.ph==='lobby'){if(d.ships===null){me.ready=false;delete fleets[from]}else if(valid(d.ships)){fleets[from]=d.ships.map(s=>[...s]);me.ready=true}bc();return}
+  if(d.t==='start'&&from===myId&&S.ph==='lobby'){const ps=S.players;if(ps.length<2||!ps.every(p=>p.ready))return;
+    S.ph='play';ps.forEach(p=>{p.alive=true;p.shots={};p.sunk=[]});S.turn=ps[Math.floor(Math.random()*ps.length)].id;S.last=null;S.winner='';bc();return}
+  if(d.t==='shot'&&S.ph==='play'){if(from!==S.turn)return;const tg=P(d.target),cell=d.cell;
+    if(!tg||tg.id===from||!tg.alive||!Number.isInteger(cell)||cell<0||cell>=N*N||tg.shots[cell])return;
+    const fl=fleets[tg.id]||[],ship=fl.find(s=>s.includes(cell));let r='miss';
+    if(ship){tg.shots[cell]='h';r='hit';if(ship.every(x=>tg.shots[x]==='h')){tg.sunk.push(ship);r='sunk';if(tg.sunk.length>=fl.length){tg.alive=false;r='out'}}}else tg.shots[cell]='m';
+    S.last={by:from,target:tg.id,cell,r,at:Date.now()};
+    if(!checkEnd()&&r==='miss')S.turn=nextTurn(from);bc();return}
+  if(d.t==='again'&&from===myId&&S.ph==='over'){S.ph='lobby';S.players=S.players.filter(p=>!p.left);
+    S.players.forEach(p=>{p.ready=false;p.alive=true;p.shots={};p.sunk=[]});fleets={};S.turn='';S.last=null;S.winner='';bc()}
+}
+function leaveP(id){if(!S)return;const p=P(id);if(!p)return;
+  if(S.ph==='lobby'){S.players=S.players.filter(x=>x.id!==id);delete fleets[id]}
+  else{p.left=true;if(p.alive){p.alive=false;if(S.ph==='play'&&!checkEnd()&&S.turn===id)S.turn=nextTurn(id)}}
+  toast(p.n+' hat das Spiel verlassen');bc()}
+
+/* ---------- start ---------- */
+function getName(){const n=$('#name').value.trim().slice(0,16);if(!n){toast('Bitte gib zuerst deinen Namen ein');$('#name').focus();return''}LS.set('svk-name',n);return n}
+async function enter(c,host,name){const btns=[$('#create'),$('#join')];btns.forEach(b=>b.disabled=true);$('#conn').textContent='Verbinde …';
+  let tries=0;isHost=host;
+  while(true){try{await connect(c,host,name);break}catch(e){if(host&&e.message==='taken'&&tries++<4){c=newCode();continue}
+    btns.forEach(b=>b.disabled=false);const m=e.message==='taken'?'Bitte nochmal versuchen':e.message;$('#conn').textContent=m;toast(m);return}}
+  code=c;myShips=[];keepAwake();if(!isHost){app.innerHTML=header()+'<div class="card"><h2>Verbunden</h2><p class="sub">Warte auf den Host …</p></div>';bindCommon()}}
+$('#create').onclick=()=>{const n=getName();if(n)enter(newCode(),true,n)};
+$('#join').onclick=()=>{const n=getName();const c=$('#joincode').value.trim().toUpperCase();if(!n)return;if(!/^[A-Z0-9]{4}$/.test(c)){toast('Der Code hat 4 Zeichen');return}enter(c,false,n)};
+
+/* ---------- rendering ---------- */
+function header(){return`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><div class="status">Spielcode</div><span class="code">${esc(code)}</span></div><button id="leave" style="flex:none">Verlassen</button></div>`}
+function bindCommon(){const l=$('#leave');if(l)l.onclick=()=>{try{peer&&peer.destroy()}catch(e){}location.reload()}}
+function setDock(h){dock.classList.toggle('hide',!h);dock.firstElementChild.innerHTML=h||''}
+function board(cls,cellFn){let h=`<div class="board ${cls}">`;for(let i=0;i<N*N;i++){const o=cellFn(i);h+=`<button class="cell ${o.c}" data-c="${i}" ${o.dis?'disabled style="opacity:1;cursor:default"':''} aria-label="Feld ${String.fromCharCode(65+rc(i)[0])}${rc(i)[1]+1}"></button>`}return h+'</div>'}
+function playerRows(){return S.players.map(p=>`<li><span><span class="dot" style="background:${esc(p.c)}"></span><b>${esc(p.n)}</b>${p.id===myId?' <span class="you">(du)</span>':''}${p.id===S.players[0].id?' <span class="you">· Host</span>':''}</span><span class="you">${p.ready?'✓ bereit':'platziert …'}</span></li>`).join('')}
+
+function render(){if(!S)return;const me=P(myId);
+  if(S.lost){app.innerHTML=header()+'<div class="card"><h2>Verbindung verloren</h2><p class="sub">Der Host ist nicht mehr erreichbar. Tritt mit einem neuen Code wieder bei.</p></div>';setDock('');bindCommon();return}
+  if(!me){app.innerHTML=header()+'<div class="card"><h2>Kein Platz mehr</h2><p class="sub">Das Spiel läuft schon oder ist voll.</p></div>';setDock('');bindCommon();return}
+  if(S.ph==='lobby')renderLobby(me);else renderGame(me);bindCommon()}
+
+function renderLobby(me){
+  const left=remaining(),occ=new Set(myShips.flat());
+  const chips=(()=>{const l=[...left];return FLEET.map(len=>{const i=l.indexOf(len);if(i>=0){l.splice(i,1);return`<span class="chip">${len}er</span>`}return`<span class="chip done">${len}er</span>`}).join('')})();
+  app.innerHTML=header()+`
+  <p class="sub" style="margin-top:10px">Freunde öffnen diese Website und geben den Code ein (2–4 Spieler).</p>
+  <div class="card"><h2>Deine Flotte platzieren</h2>
+    <p class="status" style="margin:0">${me.ready?'Du bist bereit. Zum Ändern auf „Doch nicht bereit“ tippen.':left.length?`Tippe aufs Feld, um dein ${left[0]}er-Schiff zu setzen. Tippe auf ein Schiff, um es zu entfernen.`:'Alle Schiffe gesetzt – tippe auf „Bereit“.'}</p>
+    <div class="chips">${chips}</div>
+    ${board('',i=>({c:occ.has(i)?'ship':'',dis:me.ready}))}
+    <div class="row" style="margin-top:12px">
+      <button id="rot" ${me.ready?'disabled':''}>${horiz?'↔ Waagerecht':'↕ Senkrecht'}</button>
+      <button id="rnd" ${me.ready?'disabled':''}>Zufällig</button>
+      <button id="clr" ${me.ready?'disabled':''}>Leeren</button>
+    </div></div>
+  <div class="card"><h2>Mitspieler (${S.players.length}/4)</h2><ul class="players">${playerRows()}</ul></div>`;
+  app.querySelectorAll('.cell').forEach(b=>b.onclick=()=>{if(me.ready)return;const i=+b.dataset.c;
+    const hit=myShips.findIndex(s=>s.includes(i));if(hit>=0){myShips.splice(hit,1);render();return}
+    const l=remaining();if(!l.length)return;const cells=shipCells(i,l[0],horiz);
+    if(!cells||cells.some(x=>occ.has(x))){toast('Passt da nicht hin');return}myShips.push(cells);render()});
+  const rot=$('#rot');rot.onclick=()=>{horiz=!horiz;render()};
+  $('#rnd').onclick=()=>{myShips=randomFleet();render()};$('#clr').onclick=()=>{myShips=[];render()};
+  const all=S.players.length>=2&&S.players.every(p=>p.ready);
+  const readyBtn=me.ready?`<button id="rdy">Doch nicht bereit</button>`:`<button id="rdy" class="${isHost?'':'pri'}" ${remaining().length?'disabled':''}>Bereit</button>`;
+  setDock(readyBtn+(isHost?`<button class="pri" id="go" ${all?'':'disabled'}>Spiel starten</button>`:''));
+  $('#rdy').onclick=()=>send({t:'fleet',ships:me.ready?null:myShips});
+  const go=$('#go');if(go)go.onclick=()=>send({t:'start'});
+  if(isHost&&!all&&S.players.length<2)$('#go').textContent='Warte auf Mitspieler';
+}
+
+function renderGame(me){
+  const others=S.players.filter(p=>p.id!==myId);
+  if(!others.some(p=>p.id===sel&&p.alive)){const a=others.find(p=>p.alive);sel=a?a.id:(others[0]?others[0].id:'')}
+  const tg=P(sel),myTurn=S.ph==='play'&&S.turn===myId&&me.alive,turnP=P(S.turn),L=S.last;
+  if(L&&L.at!==seenAt){seenAt=L.at;if(L.target===myId&&L.r!=='miss')try{navigator.vibrate&&navigator.vibrate(250)}catch(e){}}
+  let banner,cls='';
+  if(S.ph==='over'){const w=P(S.winner);banner=w?(w.id===myId?'🏆 Du hast gewonnen!':esc(w.n)+' hat gewonnen!'):'Spiel vorbei';cls=w&&w.id===myId?'me':''}
+  else if(!me.alive)banner='Du bist raus – schau weiter zu';
+  else if(myTurn){banner='Du bist dran – feuer!';cls='me'}
+  else banner=esc(turnP?turnP.n:'?')+' ist dran …';
+  const res={miss:'Wasser.',hit:'Treffer! Nochmal schießen.',sunk:'Schiff versenkt! Nochmal schießen.',out:'Komplette Flotte versenkt – raus!'};
+  const log=L?`${esc(P(L.by)?P(L.by).n:'?')} → ${esc(P(L.target)?P(L.target).n:'?')}: ${res[L.r]||''}`:'Der erste Schuss fällt gleich.';
+  const sunkSet=p=>new Set((p.sunk||[]).flat());
+  const tSunk=tg?sunkSet(tg):new Set(),mSunk=sunkSet(me),occ=new Set(myShips.flat());
+  const isNew=(p,i)=>L&&L.target===p.id&&L.cell===i?' new':'';
+  app.innerHTML=header()+`
+  <div class="banner ${cls}" style="margin-top:14px">${banner}</div>
+  <p class="log">${log}</p>
+  <div class="tabs">${others.map(p=>`<button data-p="${esc(p.id)}" class="${p.id===sel?'on':''}"><span class="dot" style="background:${esc(p.c)}"></span>${esc(p.n)}<small>${p.alive?(FLEET.length-(p.sunk||[]).length)+'/'+FLEET.length+' Schiffe':p.left?'weg':'raus'}</small></button>`).join('')}</div>
+  ${tg?`<div class="card" style="padding:12px"><h2 style="margin-bottom:8px">Ziel: ${esc(tg.n)}${tg.alive?'':' (raus)'}</h2>
+    ${board('',i=>{const s=tg.shots[i];return{c:(tSunk.has(i)?'sunk ':'')+(s==='h'?'hit':s==='m'?'miss':myTurn&&tg.alive?'fire':'')+isNew(tg,i),dis:!(myTurn&&tg.alive&&!s)}})}
+    <div class="legend"><span><i style="background:var(--hit)"></i>Treffer</span><span><i style="background:var(--miss)"></i>Wasser</span><span><i style="background:var(--sunk)"></i>Versenkt</span></div></div>`:''}
+  <div class="card" style="padding:12px"><h2 style="margin-bottom:8px">Deine Flotte <span class="you">${FLEET.length-(me.sunk||[]).length}/${FLEET.length} übrig</span></h2>
+    ${board('small',i=>{const s=me.shots[i];return{c:(mSunk.has(i)?'sunk ':occ.has(i)?'ship ':'')+(s==='h'?'hit':s==='m'?'miss':'')+isNew(me,i),dis:true}})}</div>`;
+  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{sel=b.dataset.p;render()});
+  if(myTurn&&tg&&tg.alive)app.querySelectorAll('.cell.fire').forEach(b=>b.onclick=()=>{b.disabled=true;send({t:'shot',target:tg.id,cell:+b.dataset.c})});
+  setDock(S.ph==='over'?(isHost?`<button class="pri" id="again">Nochmal spielen</button>`:`<button disabled>Warte auf den Host …</button>`):'');
+  const ag=$('#again');if(ag)ag.onclick=()=>send({t:'again'});
+}
+}
+</script>
+</body>
+</html>
