@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Spieleabend</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Black+Ops+One&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: warm, inviting game night
    IDEA: a shelf of game boxes; each tile is a box lid
@@ -42,16 +42,48 @@ a.box:hover,a.box:focus-visible{transform:translateY(-3px)}a.box:focus-visible{o
 /* hellseher lid */
 .hs{background:radial-gradient(circle at 50% 40%,#2b2360,#110e22)}
 .hs span{position:absolute;top:24px;width:66px;height:96px;border-radius:9px;border:2px solid #e9c46a;display:grid;place-items:center;font:800 34px/1 serif;box-shadow:0 4px 12px #0009}
+.grp{font-family:'Lilita One',sans-serif;font-weight:400;font-size:24px;margin:28px 0 12px}
+.wop{background:radial-gradient(circle at 50% 60%,#3d1660,#160b24)}
+.wop span{position:absolute;top:26px;width:92px;height:104px;border-radius:14px;display:grid;place-items:center;font:400 22px/1.05 'Lilita One',sans-serif;text-align:center;color:#14081f;box-shadow:0 6px 16px #0009}
+.fl{background:radial-gradient(circle at 50% 55%,#8c4a22 0 34%,#6d3518 34% 58%,#1b120c 58%)}
+.fl svg{position:absolute;left:50%;top:50%;width:36px;height:116px;margin:-58px 0 0 -18px;transform:rotate(58deg)}
+.fl em{position:absolute;font:800 13px/1 Figtree,sans-serif;font-style:normal;background:#2a1d14;color:#fff6ea;border:2px solid #ffb347;border-radius:999px;padding:4px 9px}
+.wwe{background:radial-gradient(circle at 50% 30%,#1d3a8a,#0b1638)}
+.wwe b{position:absolute;left:50%;top:22px;transform:translateX(-50%) rotate(-3deg);background:#ffd23f;color:#1d1600;border-radius:16px;padding:14px 18px;font:400 22px/1.1 'Lilita One',sans-serif;white-space:nowrap;box-shadow:0 8px 18px #0009}
+.wwe i{position:absolute;bottom:16px;height:14px;border-radius:999px;background:#ffd23f}
+.imp{background:radial-gradient(circle at 50% 30%,#2a1418,#111114)}
+.imp span{position:absolute;top:22px;width:70px;height:100px;border-radius:12px;display:grid;place-items:center;font:400 30px/1 'Black Ops One',sans-serif;box-shadow:0 6px 14px #000a}
 .foot{color:var(--soft);font-size:14px;margin-top:24px}
 </style></head>
 <body>
 <main>
   <h1>Spieleabend</h1>
   <p class="sub">Such dir ein Spiel aus. Jeder spielt auf seinem eigenen Handy: einer erstellt das Spiel, die anderen treten mit dem Code bei. Kein Login nötig.</p>
+  <h2 class="grp">Party</h2>
+  <div class="grid">
+    <a class="box" href="wop/">
+      <div class="art wop" aria-hidden="true"><span style="left:calc(50% - 100px);background:#31d7e8;transform:rotate(-8deg)">Wahr-<br>heit</span><span style="left:calc(50% + 8px);background:#ff3d8b;color:#fff;transform:rotate(7deg)">Pflicht</span></div>
+      <div class="txt"><h2>Wahrheit oder Pflicht</h2><p>Reihum: ehrlich antworten oder Aufgabe machen.</p><span class="tag">2–8 · Spicy 18+ wählbar</span></div>
+    </a>
+    <a class="box" href="flasche/">
+      <div class="art fl" aria-hidden="true"><svg viewBox="0 0 60 200"><path d="M24 14 H36 V58 Q36 74 50 86 Q56 92 56 104 V188 Q56 198 46 198 H14 Q4 198 4 188 V104 Q4 92 10 86 Q24 74 24 58 Z" fill="#2f9e6a" stroke="#08301f" stroke-width="3"/><rect x="23" y="2" width="14" height="12" rx="3" fill="#d9a441"/><rect x="8" y="118" width="44" height="40" rx="4" fill="#f3e3c3"/></svg>
+        <em style="left:12%;top:14%">Lea</em><em style="right:12%;top:14%">Max</em><em style="right:10%;bottom:14%;background:#ffb347;color:#2a1500">Tim</em><em style="left:10%;bottom:14%">Leon</em></div>
+      <div class="txt"><h2>Flaschendrehen</h2><p>Die Flasche dreht auf allen Handys gleichzeitig.</p><span class="tag">2–10 · Spicy 18+ wählbar</span></div>
+    </a>
+    <a class="box" href="wer-wuerde-eher/">
+      <div class="art wwe" aria-hidden="true"><b>Wer würde eher …?</b><i style="left:12%;width:46%;background:#ffd23f"></i><i style="left:62%;width:14%;opacity:.5"></i><i style="left:80%;width:8%;opacity:.3"></i></div>
+      <div class="txt"><h2>Wer würde eher?</h2><p>Alle stimmen geheim ab – dann wird enthüllt.</p><span class="tag">3–10 · Spicy 18+ wählbar</span></div>
+    </a>
+    <a class="box" href="imposter/">
+      <div class="art imp" aria-hidden="true"><span style="left:calc(50% - 118px);background:#efe6d2;color:#1b1b1b;transform:rotate(-8deg)">Zoo</span><span style="left:calc(50% - 35px);background:linear-gradient(160deg,#a3121f,#5d0a12);color:#fff;top:14px">?</span><span style="left:calc(50% + 48px);background:#efe6d2;color:#1b1b1b;transform:rotate(8deg)">Zoo</span></div>
+      <div class="txt"><h2>Imposter</h2><p>Einer kennt das geheime Wort nicht. Wer ist es?</p><span class="tag">3–10 Spieler</span></div>
+    </a>
+  </div>
+  <h2 class="grp">Klassiker &amp; Kartenspiele</h2>
   <div class="grid">
     <a class="box" href="stadtlandfluss/">
       <div class="art slf" aria-hidden="true"><b>B</b><i style="top:30px">Berlin</i><i style="top:62px">Belgien</i><i style="top:94px">Bodensee?</i></div>
-      <div class="txt"><h2>Stadt Land Fluss</h2><p>Mit eigenen Kategorien, Timer und STOPP-Knopf.</p><span class="tag">2+ Spieler</span></div>
+      <div class="txt"><h2>Stadt Land Fluss</h2><p>Eigene Kategorien, fertige Sets (auch Spicy), Abstimmung über Antworten.</p><span class="tag">2+ Spieler</span></div>
     </a>
     <a class="box" href="schiffe/">
       <div class="art svk" aria-hidden="true"><svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice">
@@ -62,7 +94,7 @@ a.box:hover,a.box:focus-visible{transform:translateY(-3px)}a.box:focus-visible{o
         <circle cx="92" cy="80" r="9" fill="#a9bccd" stroke="#3f5466" stroke-width="3"/>
         <circle cx="300" cy="40" r="16" fill="#ff5a36" opacity=".9"/><circle cx="300" cy="40" r="30" fill="#ff5a36" opacity=".25"/>
         <circle cx="40" cy="44" r="5" fill="#d6e8f8"/><circle cx="330" cy="104" r="5" fill="#d6e8f8"/></svg></div>
-      <div class="txt"><h2>Schiffe versenken</h2><p>Reihum schießen, jeder auf den Nächsten.</p><span class="tag">2–4 Spieler</span></div>
+      <div class="txt"><h2>Schiffe versenken</h2><p>10×10 wie im Original oder schnell 8×8. Reihum schießen.</p><span class="tag">2–4 Spieler</span></div>
     </a>
     <a class="box" href="farbwechsel/">
       <div class="art fw" aria-hidden="true">
@@ -70,14 +102,14 @@ a.box:hover,a.box:focus-visible{transform:translateY(-3px)}a.box:focus-visible{o
         <span style="background:#f4b400;transform:translateX(-50%) rotate(-10deg)">⇄</span>
         <span style="background:#22a85a;transform:translateX(-50%) rotate(10deg)">+2</span>
         <span style="background:#2f6fde;transform:translateX(-50%) rotate(30deg)">3</span></div>
-      <div class="txt"><h2>Farbwechsel</h2><p>Farbe oder Zahl bedienen – nach UNO-Regeln.</p><span class="tag">2–6 Spieler</span></div>
+      <div class="txt"><h2>Farbwechsel</h2><p>Originalregeln wie UNO: Letzte Karte rufen, Zieh vier anzweifeln, bis 500 Punkte.</p><span class="tag">2–10 Spieler</span></div>
     </a>
     <a class="box" href="hellseher/">
       <div class="art hs" aria-hidden="true">
         <span style="left:calc(50% - 100px);background:#fbf6e9;color:#d64545;transform:rotate(-12deg)">12</span>
         <span style="left:calc(50% - 33px);background:radial-gradient(circle at 50% 40%,#6d4bd1,#2a1b66);color:#ffe9a8;top:16px">✦</span>
         <span style="left:calc(50% + 34px);background:#fbf6e9;color:#3a7bd5;transform:rotate(12deg)">9</span></div>
-      <div class="txt"><h2>Hellseher</h2><p>Stiche ansagen und treffen – nach Wizard-Regeln.</p><span class="tag">2–6 Spieler</span></div>
+      <div class="txt"><h2>Hellseher</h2><p>Originalregeln wie Wizard: 60 Karten, Zauberer, Narren, Spielblock.</p><span class="tag">3–6 Spieler</span></div>
     </a>
   </div>
   <p class="foot">Tipp: Der Host sollte die Seite während des Spiels offen lassen. Am stabilsten läuft es, wenn alle im selben WLAN sind.</p>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wer würde eher?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="stylesheet" href="../lib/party.css">
+<style>
+/* VOICE: loud, funny voting game
+   IDEA: a game-show voting board with lit-up name plates
+   PICTURE: the question on a big yellow plate, then the vote bars
+   COLOUR and TYPE: deep blue stage, show-light yellow; Lilita One + Figtree
+   LAYOUT: question card, name buttons to vote, result bars, next docked */
+:root{color-scheme:dark;--bg:#0b1638;--card:#13234f;--line:#264080;--ink:#f2f6ff;--soft:#a9b9e3;--acc:#ffd23f;--acc-ink:#231a00;--head:'Lilita One',sans-serif;
+--bgimg:radial-gradient(90% 55% at 50% 20%,#1d3a8a 0%,#0b1638 65%) fixed,#0b1638}
+.q{margin:16px 0;border-radius:24px;padding:24px 20px;background:var(--acc);color:#1d1600;text-align:center;box-shadow:0 14px 34px #0009}
+.q small{font-weight:800;opacity:.7}.q .txt{font-family:var(--head);font-size:clamp(24px,6.6vw,32px);line-height:1.15;margin-top:6px;text-wrap:balance}
+.q.pop{animation:pop .45s ease-out}@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.q.pop{animation:none}}
+.votes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.votes button{min-height:64px;font-size:18px;display:flex;align-items:center;justify-content:center;gap:6px}
+.votes button.on{background:var(--acc);color:#1d1600;border-color:var(--acc)}
+.bar{margin:8px 0}.bar .l{display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px}
+.bar .t{height:16px;border-radius:999px;background:#ffffff14;overflow:hidden}.bar .f{height:100%;background:var(--acc);border-radius:999px;transition:width .6s}
+.bar.top .l{color:var(--acc)}.bar small{color:var(--soft);font-weight:400}
+.status-line{color:var(--soft);text-align:center;margin:10px 0}
+</style></head>
+<body>
+<main id="app"></main>
+<div class="dock hide" id="dock"><div></div></div>
+<script src="../lib/prompts.js"></script>
+<script src="../lib/party.js"></script>
+<script>
+{
+const nm=(G,id)=>{const p=G.players.find(p=>p.id===id);return p?p.n:'?'};
+const act=G=>G.players.filter(p=>!p.left).map(p=>p.id);
+function nextQ(G){const pool=[];for(const c of G.opts.cats)for(const t of PROMPTS.wwe[c]||[])pool.push({c,t});let fresh=pool.filter(x=>!G.used.includes(x.t));if(!fresh.length){G.used=[];fresh=pool}
+  const x=fresh[Math.floor(Math.random()*fresh.length)];G.used.push(x.t);G.q={text:x.t,cat:x.c,id:Date.now()};G.votes={};G.sub='vote';G.n++}
+function reveal(G){G.sub='reveal';const t={};Object.values(G.votes).forEach(id=>t[id]=(t[id]||0)+1);const mx=Math.max(0,...Object.values(t));
+  Object.keys(t).forEach(id=>{if(t[id]===mx){G.titles[id]=(G.titles[id]||0)+1}});G.tally=t}
+Party({id:'wwe',title:'Wer würde eher?',sub:'Eine Frage, alle stimmen geheim ab – dann wird enthüllt, wen die Gruppe für am ehesten hält. 3–10 Spieler.',min:2,max:10,lateJoin:true,
+  options:[{k:'cats',label:'Kategorien',multi:true,def:['locker'],choices:[['locker','Locker'],['spicy','Spicy 18+']]},{k:'self',label:'Für sich selbst stimmen?',def:'ja',choices:[['ja','Erlaubt'],['nein','Nicht erlaubt']]}],
+  rules:`<p>Jeder stimmt geheim ab, auf wen die Frage am ehesten zutrifft. Sobald alle abgestimmt haben, wird das Ergebnis gezeigt. Wer die meisten Stimmen hat, bekommt einen „Titel“.</p>`,
+  start(G){G.used=[];G.titles={};G.n=0;nextQ(G)},
+  act(G,from,a){
+    if(a.t==='vote'&&G.sub==='vote'){if(!act(G).includes(a.id))return;if(a.id===from&&G.opts.self==='nein')return'Du kannst nicht für dich selbst stimmen';G.votes[from]=a.id;
+      if(act(G).every(id=>G.votes[id]))reveal(G);return}
+    if(a.t==='reveal'&&G.sub==='vote'&&from===G.players[0].id){if(!Object.keys(G.votes).length)return'Noch keine Stimmen';reveal(G);return}
+    if(a.t==='next'&&G.sub==='reveal'&&from===G.players[0].id){nextQ(G);return}},
+  onLeave(G,id){delete G.votes[id];if(G.sub==='vote'&&act(G).length&&act(G).every(x=>G.votes[x]))reveal(G)},
+  view(G,id){return{sub:G.sub,q:G.q,n:G.n,mine:G.votes[id]||'',count:Object.keys(G.votes).length,total:act(G).length,voted:Object.keys(G.votes),tally:G.sub==='reveal'?G.tally:null,titles:G.titles,ids:act(G),self:G.opts.self}},
+  render(v,el,api){const me=api.me;
+    const fresh=v.q.id!==window._q;if(fresh){window._q=v.q.id;sfx('pop')}if(v.sub==='reveal'&&window._r!==v.q.id){window._r=v.q.id;sfx('reveal')}
+    let body='';
+    if(v.sub==='vote'){body=`<div class="votes">${v.ids.map(id=>{const p=api.P(id)||{n:'?',c:'#888'};const dis=id===me&&v.self==='nein';return`<button data-id="${esc(id)}" class="${v.mine===id?'on':''}" ${dis?'disabled':''}><span class="dot" style="background:${esc(p.c)}"></span>${esc(p.n)}${id===me?' (du)':''}</button>`}).join('')}</div>
+      <p class="status-line">${v.count} von ${v.total} haben abgestimmt${v.mine?' – du kannst deine Stimme noch ändern':''}</p>`}
+    else{const t=v.tally||{},mx=Math.max(1,...Object.values(t));const rows=v.ids.slice().sort((a,b)=>(t[b]||0)-(t[a]||0));
+      body=`<div class="card"><h2>Ergebnis</h2>${rows.map(id=>{const c=t[id]||0,p=api.P(id)||{n:'?'};return`<div class="bar ${c===mx&&c>0?'top':''}"><div class="l"><span>${esc(p.n)}${id===me?' (du)':''}</span><span>${c} ${c===1?'Stimme':'Stimmen'}</span></div><div class="t"><div class="f" style="width:${c/mx*100}%"></div></div></div>`}).join('')}</div>`}
+    const titles=Object.entries(v.titles).sort((a,b)=>b[1]-a[1]);
+    el.innerHTML=`<div class="q${fresh?' pop':''}"><small>Frage ${v.n}</small><div class="txt">${esc(v.q.text)}</div></div>${body}
+      ${titles.length?`<div class="card"><h2>Titel-Sammler</h2><table>${titles.map(([id,c])=>`<tr><td>${esc(api.P(id)?.n||'?')}</td><td class="n">${c}</td></tr>`).join('')}</table></div>`:''}`;
+    el.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{sfx('click');api.act({t:'vote',id:b.dataset.id})});
+    if(api.isHost)api.dock(v.sub==='reveal'?`<button class="pri" id="next">Nächste Frage</button>`:`<button id="rev">Jetzt auflösen</button>`);else api.dock('');
+    const q=s=>document.querySelector(s);if(q('#next'))q('#next').onclick=()=>api.act({t:'next'});if(q('#rev'))q('#rev').onclick=()=>api.act({t:'reveal'});
+  }});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flaschendrehen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="stylesheet" href="../lib/party.css">
+<style>
+/* VOICE: playful, a bit flirty
+   IDEA: friends sitting in a circle on a rug, a glass bottle in the middle
+   PICTURE: the round rug with everyone's names around it and the spinning bottle
+   COLOUR and TYPE: dark wood floor, warm amber rug, bottle-glass green; Lilita One + Figtree
+   LAYOUT: banner, the circle (big), task card below, actions docked */
+:root{color-scheme:dark;--bg:#1b120c;--card:#2a1d14;--line:#4a3424;--ink:#fff6ea;--soft:#d6bfa3;--acc:#ffb347;--acc-ink:#2a1500;--head:'Lilita One',sans-serif;
+--bgimg:repeating-linear-gradient(90deg,#1b120c 0 46px,#20160e 46px 92px) fixed,#1b120c;--w:#31d7e8;--p:#ff3d8b}
+.banner{font-family:var(--head);font-size:clamp(24px,6.5vw,32px);line-height:1.1;margin:12px 0 4px}.banner.me{color:var(--acc)}
+.log{color:var(--soft);margin:0 0 8px;min-height:22px}
+.circle{position:relative;width:min(92vw,440px);aspect-ratio:1;margin:8px auto 6px;border-radius:50%;
+  background:radial-gradient(circle,#7a3e1d 0 40%,#8c4a22 40% 42%,#6d3518 42% 60%,#8c4a22 60% 62%,#5c2c14 62% 100%);box-shadow:inset 0 0 40px #0008,0 14px 40px #000a}
+.seat{position:absolute;transform:translate(-50%,-50%);background:var(--card);border:2px solid var(--line);border-radius:999px;padding:5px 12px;font-weight:800;font-size:14px;white-space:nowrap;max-width:42%;overflow:hidden;text-overflow:ellipsis}
+.seat.hit{border-color:var(--acc);background:var(--acc);color:var(--acc-ink);box-shadow:0 0 20px var(--acc)}
+.seat.spin{outline:2px dashed var(--ink);outline-offset:2px}
+.bottle{position:absolute;left:50%;top:50%;width:18%;height:58%;margin:-29% 0 0 -9%;transform-origin:50% 50%;transition:transform 3.4s cubic-bezier(.12,.75,.15,1)}
+.bottle svg{width:100%;height:100%;filter:drop-shadow(0 6px 6px #000a)}
+@media (prefers-reduced-motion:reduce){.bottle{transition-duration:.01s}}
+.task{margin:14px auto;max-width:440px;border-radius:22px;padding:20px;text-align:center;background:var(--card);border:2px solid var(--line)}
+.task.w{border-color:var(--w)}.task.p{border-color:var(--p)}
+.task .kind{font-family:var(--head);font-size:34px;line-height:1}.task.w .kind{color:var(--w)}.task.p .kind{color:var(--p)}
+.task .txt{font-size:clamp(20px,5.4vw,24px);font-weight:800;line-height:1.3;margin-top:10px;text-wrap:balance}
+.choose{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.choose button{min-height:96px;font-family:var(--head);font-weight:400;font-size:26px;border-radius:20px;border:0;color:#14081f}.choose .cw{background:var(--w)}.choose .cp{background:var(--p);color:#fff}
+</style></head>
+<body>
+<main id="app"></main>
+<div class="dock hide" id="dock"><div></div></div>
+<script src="../lib/prompts.js"></script>
+<script src="../lib/party.js"></script>
+<script>
+{
+const CATS=PROMPTS.cats;
+const nm=(G,id)=>{const p=G.players.find(p=>p.id===id);return p?p.n:'?'};
+const act=G=>G.order.filter(id=>{const p=G.players.find(p=>p.id===id);return p&&!p.left});
+function draw(G,kind){const pool=[];for(const c of G.opts.cats)for(const t of PROMPTS[kind==='w'?'truth':'dare'][c]||[])pool.push(t);
+  let fresh=pool.filter(t=>!G.used.includes(kind+t));if(!fresh.length){G.used=G.used.filter(u=>u[0]!==kind);fresh=pool}
+  const t=fresh[Math.floor(Math.random()*fresh.length)];G.used.push(kind+t);return{kind,text:t.replaceAll('{P}',nm(G,G.spinner)),id:Date.now()}}
+const BOTTLE=`<svg viewBox="0 0 60 200"><defs><linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#0f5a3a"/><stop offset=".35" stop-color="#3fb57f"/><stop offset=".6" stop-color="#1d7a50"/><stop offset="1" stop-color="#0b3f29"/></linearGradient></defs>
+  <rect x="23" y="2" width="14" height="12" rx="3" fill="#d9a441"/><path d="M24 14 H36 V58 Q36 74 50 86 Q56 92 56 104 V188 Q56 198 46 198 H14 Q4 198 4 188 V104 Q4 92 10 86 Q24 74 24 58 Z" fill="url(#gl)" stroke="#08301f" stroke-width="2"/>
+  <rect x="8" y="118" width="44" height="40" rx="4" fill="#f3e3c3"/><rect x="12" y="130" width="36" height="5" rx="2" fill="#b5523b"/><rect x="16" y="140" width="28" height="4" rx="2" fill="#8a6d47"/><path d="M14 100 Q12 140 14 182" stroke="#ffffff55" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+let shown=null;
+Party({id:'flasche',title:'Flaschendrehen',sub:'Die Flasche entscheidet, wer dran ist – dann heißt es Wahrheit oder Pflicht. Alle sehen die Flasche gleichzeitig drehen. 3–10 Spieler.',min:2,max:10,lateJoin:true,
+  options:[{k:'cats',label:'Kategorien',multi:true,def:['locker','freunde'],choices:CATS,note:'Bei Aufgaben mit anderen Personen ist immer der Dreher gemeint. Spicy nur für Erwachsene – jeder darf jederzeit kneifen.'},
+    {k:'mode',label:'Was passiert?',def:'wop',choices:[['wop','Getroffener wählt Wahrheit oder Pflicht'],['w','Immer Wahrheit'],['p','Immer Pflicht']]}],
+  rules:`<p>Wer an der Reihe ist, dreht die Flasche. Auf wen sie zeigt, der muss eine Wahrheit beantworten oder eine Pflicht erfüllen. Danach dreht der Getroffene als Nächstes.</p>`,
+  start(G){G.order=G.players.map(p=>p.id);G.spinner=G.order[Math.floor(Math.random()*G.order.length)];G.target='';G.angle=0;G.sub='spin';G.card=null;G.used=[];G.log=nm(G,G.spinner)+' dreht zuerst.'},
+  onJoin(G,id){G.order.push(id)},
+  onLeave(G,id){const a=act(G);if(!a.length)return;if(G.spinner===id||G.target===id){G.spinner=a[0];G.sub='spin';G.card=null;G.target=''}},
+  act(G,from,a,ctx){const host=from===G.players[0].id;
+    if(a.t==='spin'&&G.sub==='spin'){if(from!==G.spinner&&!host)return'Gerade dreht '+nm(G,G.spinner);const a2=act(G),others=a2.filter(id=>id!==G.spinner);if(!others.length)return'Es braucht mindestens 2 Spieler';
+      const t=others[Math.floor(Math.random()*others.length)],idx=a2.indexOf(t),deg=idx*360/a2.length;
+      const curMod=((G.angle%360)+360)%360;let delta=deg-curMod;if(delta<0)delta+=360;G.angle+=360*(3+Math.floor(Math.random()*3))+delta+(Math.random()*16-8);
+      G.target=t;G.sub='spinning';G.seats=a2;G.log=nm(G,G.spinner)+' dreht die Flasche …';
+      ctx.later(()=>{if(G.sub!=='spinning')return;G.log='Die Flasche zeigt auf '+nm(G,t)+'!';if(G.opts.mode==='wop')G.sub='choose';else{G.card=draw(G,G.opts.mode);G.sub='show'}},3600);return}
+    if(a.t==='pick'&&G.sub==='choose'){if(from!==G.target&&!host)return;if(a.k!=='w'&&a.k!=='p')return;G.card=draw(G,a.k);G.sub='show';G.log=nm(G,G.target)+' wählt '+(a.k==='w'?'Wahrheit':'Pflicht')+'.';return}
+    if((a.t==='done'||a.t==='skip')&&G.sub==='show'){if(from!==G.target&&from!==G.spinner&&!host)return;G.log=nm(G,G.target)+(a.t==='done'?' hat es gemacht!':' kneift!')+' Jetzt dreht '+nm(G,G.target)+'.';
+      G.spinner=G.target;G.target='';G.card=null;G.sub='spin';return}},
+  view(G){return{sub:G.sub,spinner:G.spinner,target:G.target,angle:G.angle,card:G.card,seats:G.sub==='spin'?act(G):(G.seats||act(G)),log:G.log}},
+  render(v,el,api){const me=api.me,n=v.seats.length;
+    let banner,cls='';
+    if(v.sub==='spin'){banner=v.spinner===me?'Du drehst!':esc(api.P(v.spinner)?.n||'?')+' dreht gleich …';cls=v.spinner===me?'me':''}
+    else if(v.sub==='spinning')banner='Die Flasche dreht sich …';
+    else{banner=v.target===me?'Die Flasche zeigt auf dich!':'Getroffen: '+esc(api.P(v.target)?.n||'?');cls=v.target===me?'me':''}
+    const seats=v.seats.map((id,i)=>{const p=api.P(id)||{n:'?'},a=(i*360/n-90)*Math.PI/180,x=50+40*Math.cos(a),y=50+40*Math.sin(a);
+      return`<span class="seat${v.sub!=='spin'&&v.sub!=='spinning'&&id===v.target?' hit':''}${id===v.spinner?' spin':''}" style="left:${x}%;top:${y}%">${esc(p.n)}${id===me?' (du)':''}</span>`}).join('');
+    let below='';
+    if(v.sub==='choose'&&v.target===me)below=`<div class="choose"><button class="cw" data-k="w">Wahrheit</button><button class="cp" data-k="p">Pflicht</button></div>`;
+    else if(v.sub==='choose')below=`<div class="task"><div class="txt">${esc(api.P(v.target)?.n||'?')} wählt Wahrheit oder Pflicht …</div></div>`;
+    else if(v.sub==='show'&&v.card)below=`<div class="task ${v.card.kind}"><div class="kind">${v.card.kind==='w'?'Wahrheit':'Pflicht'}</div><div class="txt">${esc(v.card.text)}</div></div>`;
+    const prev=el.querySelector('.bottle');const prevAngle=prev?+prev.dataset.a:v.angle;
+    el.innerHTML=`<div class="banner ${cls}">${banner}</div><p class="log">${esc(v.log)}</p><div class="circle">${seats}<div class="bottle" data-a="${v.angle}" style="transform:rotate(${prevAngle}deg)">${BOTTLE}</div></div>${below}`;
+    const b=el.querySelector('.bottle');if(prevAngle!==v.angle){if(v.sub==='spinning')sfx('spin');requestAnimationFrame(()=>requestAnimationFrame(()=>{b.style.transform=`rotate(${v.angle}deg)`}))}
+    if(v.sub==='choose'&&shown!==v.angle){shown=v.angle;sfx(v.target===me?'turn':'pop')}
+    el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{sfx('reveal');api.act({t:'pick',k:x.dataset.k})});
+    const canFin=v.sub==='show'&&(v.target===me||v.spinner===me||api.isHost);
+    if(v.sub==='spin'&&(v.spinner===me||api.isHost))api.dock(`<button class="pri" id="spin">${v.spinner===me?'Flasche drehen':'Für '+esc(api.P(v.spinner)?.n||'?')+' drehen'}</button>`);
+    else if(canFin)api.dock(`<button id="skip">Kneifen</button><button class="pri" id="done">Erledigt</button>`);else api.dock('');
+    const q=s=>document.querySelector(s);
+    if(q('#spin'))q('#spin').onclick=()=>api.act({t:'spin'});if(q('#done'))q('#done').onclick=()=>{sfx('good');api.act({t:'done'})};if(q('#skip'))q('#skip').onclick=()=>{sfx('bad');api.act({t:'skip'})};
+  }});
+}
+</script>
+</body>
+</html>

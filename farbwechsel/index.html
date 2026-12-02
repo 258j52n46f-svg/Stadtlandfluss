@@ -44,6 +44,9 @@ button.uc.can{transform:translateY(-8px);box-shadow:0 8px 16px #000a,0 0 0 3px v
 .hand .uc{--w:clamp(56px,16vw,72px)}
 .picker{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.picker button{min-height:70px;border:3px solid #fff;color:#fff;font-size:18px}
 .dir{font-size:22px;color:var(--soft)}
+.uno{background:#ffd166;border-color:#ffd166;color:#2a1a00;font-family:var(--head);font-weight:400;font-size:20px}
+.catch{display:block;width:100%;margin:6px 0;background:var(--acc);border-color:var(--acc);color:#fff;animation:pulse 1s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 0 6px #ff4d6d44}}@media (prefers-reduced-motion:reduce){.catch{animation:none}}
 </style></head>
 <body>
 <main id="app"></main>
@@ -52,80 +55,135 @@ button.uc.can{transform:translateY(-8px);box-shadow:0 8px 16px #000a,0 0 0 3px v
 <script>
 {
 const COL=['r','y','g','b'],CN={r:'Rot',y:'Gelb',g:'Grün',b:'Blau',w:'Schwarz'};
-const VN=v=>({skip:'Aussetzen',rev:'Richtungswechsel','+2':'+2',wild:'Farbwahl','+4':'Farbwahl +4'}[v]||v);
+const VN=v=>({skip:'Aussetzen',rev:'Richtungswechsel','+2':'Zieh zwei',wild:'Farbwahl','+4':'Zieh vier Farbwahl'}[v]||v);
 const label=c=>c.c==='w'?VN(c.v):CN[c.c]+' '+VN(c.v);
+const PTS=c=>/^\d$/.test(c.v)?+c.v:c.c==='w'?50:20;
 function makeDeck(){let id=0;const d=[];for(const c of COL){d.push({id:id++,c,v:'0'});for(let k=0;k<2;k++){for(let n=1;n<=9;n++)d.push({id:id++,c,v:String(n)});for(const v of['skip','rev','+2'])d.push({id:id++,c,v})}}
   for(let k=0;k<4;k++){d.push({id:id++,c:'w',v:'wild'});d.push({id:id++,c:'w',v:'+4'})}return shuffle(d)}
 const isLeft=(G,id)=>{const p=G.players.find(p=>p.id===id);return!p||p.left};
 const cur=G=>G.order[G.turn];
 const nm=(G,id)=>{const p=G.players.find(p=>p.id===id);return p?p.n:'?'};
 const active=G=>G.order.filter(id=>!isLeft(G,id));
-function adv(G,steps){const n=G.order.length;let i=G.turn,s=0,guard=0;while(s<steps&&guard++<50){i=(i+G.dir+n)%n;if(!isLeft(G,G.order[i]))s++}G.turn=i}
-function drawN(G,id,n){for(let k=0;k<n;k++){if(!G.deck.length){const top=G.discard.pop();G.deck=shuffle(G.discard);G.discard=[top]}if(!G.deck.length)break;G.hands[id].push(G.deck.shift())}}
+function adv(G,steps){const n=G.order.length;let i=G.turn,s=0,guard=0;while(s<steps&&guard++<60){i=(i+G.dir+n)%n;if(!isLeft(G,G.order[i]))s++}G.turn=i}
+function drawN(G,id,n){for(let k=0;k<n;k++){if(!G.deck.length){const top=G.discard.pop();G.deck=shuffle(G.discard);G.discard=[top]}if(!G.deck.length)break;G.hands[id].push(G.deck.shift())}if(G.hands[id].length>1)G.unoSaid[id]=false}
 const top=G=>G.discard[G.discard.length-1];
 const playable=(G,c)=>c.c==='w'||c.c===G.color||c.v===top(G).v;
+function newRound(G){G.round++;G.deck=makeDeck();G.hands={};G.unoSaid={};G.unoVuln='';G.pend4=null;G.stack=0;G.drawn=null;G.dir=1;G.roundRes=null;
+  G.order.forEach(id=>{G.hands[id]=isLeft(G,id)?[]:G.deck.splice(0,7)});
+  let t=G.deck.shift();while(t.v==='+4'){G.deck.push(t);shuffle(G.deck);t=G.deck.shift()}
+  G.discard=[t];G.color=t.c;G.turn=G.dealer;G.sub='play';const d=nm(G,cur(G));let log='Runde '+G.round+' – '+d+' gibt. Startkarte: '+label(t)+'. ';
+  if(t.v==='wild'){adv(G,1);G.sub='color0';log+=nm(G,cur(G))+' wählt die Farbe.'}
+  else if(t.v==='rev'){if(active(G).length===2){adv(G,1);log+=nm(G,cur(G))+' setzt aus.';adv(G,1)}else{G.dir=-1;log+='Richtung gedreht – '+d+' beginnt.'}}
+  else if(t.v==='skip'){adv(G,1);log+=nm(G,cur(G))+' setzt aus.';adv(G,1)}
+  else if(t.v==='+2'){adv(G,1);drawN(G,cur(G),2);log+=nm(G,cur(G))+' zieht 2 und setzt aus.';adv(G,1)}
+  else adv(G,1);
+  G.log=log+(G.sub==='play'?' '+nm(G,cur(G))+' ist dran.':'')}
+function endRound(G,w){let pts=0;const res={};G.order.forEach(id=>{if(id===w)return;const p=G.hands[id].reduce((a,c)=>a+PTS(c),0);res[id]=p;pts+=p});
+  G.score[w]=(G.score[w]||0)+pts;G.roundRes={w,pts,res};const goal=+G.opts.goal;
+  if(goal===1||G.score[w]>=goal){G.ph='over';G.winner=w;G.log+=' '+nm(G,w)+' gewinnt'+(goal===1?' die Runde':' das Spiel mit '+G.score[w]+' Punkten')+'!'}
+  else{G.sub='roundEnd';G.log+=' '+nm(G,w)+' gewinnt die Runde und bekommt '+pts+' Punkte.'}}
+function afterPlay(G,from,c,log){const hand=G.hands[from];
+  if(hand.length===1&&!G.unoSaid[from])G.unoVuln=from;
+  if(!hand.length){ // letzte Karte: Zieh-Karten wirken trotzdem
+    if(c.v==='+2'||c.v==='+4'){adv(G,1);drawN(G,cur(G),c.v==='+2'?2:4);log+=', '+nm(G,cur(G))+' muss noch '+(c.v==='+2'?2:4)+' ziehen'}
+    G.log=log+' – und hat keine Karten mehr!';endRound(G,from);return}
+  if(c.v==='skip'){adv(G,1);log+=', '+nm(G,cur(G))+' setzt aus';adv(G,1)}
+  else if(c.v==='rev'){if(active(G).length===2){adv(G,1);log+=', '+nm(G,cur(G))+' setzt aus';adv(G,1)}else{G.dir*=-1;log+=', Richtung gedreht';adv(G,1)}}
+  else if(c.v==='+2'){if(G.opts.stack==='ja'){G.stack+=2;adv(G,1);G.sub='stack';log+=', '+nm(G,cur(G))+' muss '+G.stack+' ziehen – oder eine Zieh zwei drauflegen'}else{adv(G,1);drawN(G,cur(G),2);log+=', '+nm(G,cur(G))+' zieht 2 und setzt aus';adv(G,1)}}
+  else if(c.v==='+4'){adv(G,1);G.sub='challenge';log+=', '+nm(G,cur(G))+' kann annehmen (4 ziehen) oder anzweifeln'}
+  else adv(G,1);
+  G.log=log}
 
+let pendingWild=null;
+Party({id:'farbwechsel',title:'Farbwechsel',sub:'Das Ablegespiel nach den Originalregeln: Farbe oder Zahl bedienen, „Letzte Karte!“ rufen, Zieh vier anzweifeln und Punkte sammeln bis 500. 2–10 Spieler.',min:2,max:10,
+  options:[{k:'goal',label:'Spielziel',def:'500',choices:[['500','Bis 500 Punkte (Original)'],['200','Bis 200 Punkte'],['1','Nur eine Runde']]},
+    {k:'stack',label:'Zieh zwei stapeln',def:'nein',choices:[['nein','Nein (Original)'],['ja','Ja (Hausregel)']]}],
+  rules:`<p>Jeder bekommt 7 Karten. Lege eine Karte gleicher <b>Farbe</b>, gleicher <b>Zahl</b> oder gleichen <b>Symbols</b> ab – oder eine schwarze Karte. Statt zu legen kannst du immer eine Karte ziehen; passt sie, darfst du sie sofort spielen.</p>
+  <p><b>⊘ Aussetzen</b> · <b>⇄ Richtungswechsel</b> (zu zweit wie Aussetzen) · <b>+2 Zieh zwei:</b> Der Nächste zieht 2 und setzt aus · <b>Farbwahl:</b> immer spielbar · <b>+4 Zieh vier Farbwahl:</b> darf nur gelegt werden, wenn du keine Karte der aktuellen Farbe hast. Der Nächste darf <b>anzweifeln</b>: War sie unerlaubt, zieht der Leger 4. War sie erlaubt, zieht der Zweifler 6.</p>
+  <p><b>Letzte Karte!</b> Wer seine vorletzte Karte legt, muss „Letzte Karte!“ drücken. Wird man vorher erwischt, zieht man 2 Strafkarten.</p>
+  <p><b>Punkte:</b> Der Rundengewinner bekommt die Punkte aller Karten, die die anderen noch haben: Zahlen = Augenzahl, Aktionskarten 20, schwarze Karten 50. Wer zuerst 500 Punkte hat, gewinnt.</p>`,
+  start(G){G.order=G.players.map(p=>p.id);G.dealer=Math.floor(Math.random()*G.order.length);G.round=0;G.score={};G.order.forEach(id=>G.score[id]=0);G.winner='';newRound(G)},
+  act(G,from,a){
+    if(a.t==='next'){if(from!==G.players[0].id||G.sub!=='roundEnd'||G.ph!=='play')return;G.dealer=(G.dealer+1)%G.order.length;while(isLeft(G,G.order[G.dealer]))G.dealer=(G.dealer+1)%G.order.length;newRound(G);return}
+    if(G.ph!=='play'||G.sub==='roundEnd')return;
+    if(a.t==='uno'){const h=G.hands[from];if(!h||h.length>2)return;G.unoSaid[from]=true;if(G.unoVuln===from){G.unoVuln='';G.log=nm(G,from)+' ruft „Letzte Karte!“ – gerade noch rechtzeitig.'}else G.log=nm(G,from)+' ruft „Letzte Karte!“';return}
+    if(a.t==='catch'){if(!G.unoVuln||G.unoVuln===from)return;const v=G.unoVuln;G.unoVuln='';drawN(G,v,2);G.log=nm(G,from)+' hat '+nm(G,v)+' erwischt! '+nm(G,v)+' zieht 2 Strafkarten.';return}
+    const c0=cur(G);if(from!==c0)return'Du bist gerade nicht dran';
+    if(G.unoVuln&&G.unoVuln!==from)G.unoVuln='';
+    const hand=G.hands[from];
+    if(a.t==='color0'&&G.sub==='color0'){if(!COL.includes(a.color))return;G.color=a.color;G.sub='play';G.log=nm(G,from)+' wählt '+CN[a.color]+'.';return}
+    if(G.sub==='challenge'){const pend=G.pend4;
+      if(a.t==='accept'){drawN(G,from,4);G.log=nm(G,from)+' nimmt an, zieht 4 und setzt aus.';G.sub='play';G.pend4=null;adv(G,1);return}
+      if(a.t==='doubt'){if(pend.guilty){drawN(G,pend.from,4);G.log=nm(G,from)+' zweifelt an – zu Recht! '+nm(G,pend.from)+' hatte noch '+CN[pend.prev]+' und zieht 4. '+nm(G,from)+' ist dran.';G.sub='play';G.pend4=null}
+        else{drawN(G,from,6);G.log=nm(G,from)+' zweifelt an – zu Unrecht! '+nm(G,from)+' zieht 6 und setzt aus.';G.sub='play';G.pend4=null;adv(G,1)}return}
+      return}
+    if(G.sub==='stack'){if(a.t==='take'){const n=G.stack;G.stack=0;drawN(G,from,n);G.sub='play';G.log=nm(G,from)+' zieht '+n+' Karten und setzt aus.';adv(G,1);return}
+      if(a.t==='play'){const c=hand.find(c=>c.id===a.id);if(!c||c.v!=='+2')return'Du kannst nur eine Zieh zwei drauflegen';hand.splice(hand.indexOf(c),1);G.discard.push(c);G.color=c.c;G.sub='play';G.stack-=0;
+        const log=nm(G,from)+' legt noch eine Zieh zwei drauf';if(hand.length===1&&!G.unoSaid[from])G.unoVuln=from;if(!hand.length){adv(G,1);drawN(G,cur(G),G.stack+2);G.stack=0;G.log=log+' – und ist fertig!';endRound(G,from);return}
+        G.stack+=2;adv(G,1);G.sub='stack';G.log=log+'. '+nm(G,cur(G))+' muss jetzt '+G.stack+' ziehen – oder weiter stapeln.';return}return}
+    if(G.sub!=='play')return;
+    if(a.t==='play'){const c=hand.find(c=>c.id===a.id);if(!c)return;if(G.drawn&&G.drawn.id!==c.id)return'Du kannst nur die gezogene Karte spielen';
+      if(!playable(G,c))return'Die Karte passt nicht';if(c.c==='w'&&!COL.includes(a.color))return'Bitte eine Farbe wählen';
+      const prev=G.color;hand.splice(hand.indexOf(c),1);G.discard.push(c);G.color=c.c==='w'?a.color:c.c;G.drawn=null;
+      if(c.v==='+4')G.pend4={from,guilty:hand.some(h=>h.c===prev),prev};
+      afterPlay(G,from,c,nm(G,from)+' legt '+label(c)+(c.c==='w'?' → '+CN[a.color]:''));return}
+    if(a.t==='draw'){if(G.drawn)return'Du hast schon gezogen';drawN(G,from,1);const c=hand[hand.length-1];
+      if(c&&playable(G,c)){G.drawn={id:c.id};G.log=nm(G,from)+' zieht eine Karte – sie passt!'}else{G.log=nm(G,from)+' zieht eine Karte und passt.';adv(G,1)}return}
+    if(a.t==='pass'){if(!G.drawn)return;G.drawn=null;G.log=nm(G,from)+' behält die Karte.';adv(G,1);return}},
+  onLeave(G,id){if(G.ph!=='play')return;const act=active(G);if(act.length<2){G.ph='over';G.winner=act[0]||'';G.log='Alle anderen sind weg.';return}
+    if(cur(G)===id&&G.sub!=='roundEnd'){G.drawn=null;if(G.sub!=='color0'){G.sub='play';G.stack=0;G.pend4=null}adv(G,1)}if(G.unoVuln===id)G.unoVuln=''},
+  view(G,id){return{ph:G.ph,sub:G.sub,me:id,hand:(G.hands[id]||[]).slice(),top:top(G),color:G.color,turn:cur(G),dir:G.dir,deck:G.deck.length,round:G.round,dealer:G.order[G.dealer],
+    counts:G.order.map(pid=>({id:pid,n:(G.hands[pid]||[]).length,left:isLeft(G,pid),uno:!!G.unoSaid[pid]})),drawn:cur(G)===id?G.drawn:null,log:G.log,winner:G.winner,
+    unoVuln:G.unoVuln,unoSaid:!!G.unoSaid[id],stack:G.stack,pendFrom:G.pend4?G.pend4.from:'',score:G.score,goal:+G.opts.goal,roundRes:G.roundRes}},
+  render(v,el,api){
+    const myTurn=v.ph==='play'&&v.turn===api.me&&v.sub!=='roundEnd',ord={r:0,y:1,g:2,b:3,w:4},vo=x=>/^\d$/.test(x)?+x:{skip:10,rev:11,'+2':12,wild:13,'+4':14}[x];
+    const hand=v.hand.sort((a,b)=>ord[a.c]-ord[b.c]||vo(a.v)-vo(b.v));
+    const k=v.top.id+'|'+v.turn+'|'+v.sub;if(window._k!==k){const p=window._k;window._k=k;if(p){sfx('card');if(myTurn)setTimeout(()=>sfx('turn'),160);if(v.ph==='over'||v.sub==='roundEnd')sfx('win')}}
+    const can=c=>myTurn&&(v.sub==='stack'?c.v==='+2':v.sub!=='play'?false:v.drawn?v.drawn.id===c.id:(c.c==='w'||c.c===v.color||c.v===v.top.v));
+    const tp=api.P(v.turn),nmv=id=>esc(api.P(id)?.n||'?');let banner,cls='';
+    if(v.ph==='over'){const w=api.P(v.winner);banner=w?(w.id===api.me?'🏆 Du hast gewonnen!':esc(w.n)+' hat gewonnen!'):'Spiel vorbei';cls=w&&w.id===api.me?'me':''}
+    else if(v.sub==='roundEnd')banner=nmv(v.roundRes.w)+' gewinnt Runde '+v.round;
+    else if(myTurn){banner=v.sub==='challenge'?'Zieh vier! Annehmen oder anzweifeln?':v.sub==='stack'?v.stack+' Karten – ziehen oder stapeln?':v.sub==='color0'?'Wähle die Startfarbe':v.drawn?'Gezogene Karte passt – ausspielen?':'Du bist dran!';cls='me'}
+    else banner=esc(tp?tp.n:'?')+' ist dran …';
+    const others=v.counts.filter(c=>c.id!==api.me);const mine=v.counts.find(c=>c.id===api.me);
+    const scoreTbl=v.goal>1?`<div class="card"><h2>Punkte <span class="you">Ziel ${v.goal} · Runde ${v.round}</span></h2><table>${v.counts.slice().sort((a,b)=>(v.score[b.id]||0)-(v.score[a.id]||0)).map(c=>`<tr><td>${nmv(c.id)}${c.id===api.me?' (du)':''}${c.id===v.dealer?' <span class="you">· Geber</span>':''}</td>${v.roundRes&&v.sub==='roundEnd'?`<td class="n you">${c.id===v.roundRes.w?'+'+v.roundRes.pts:(v.roundRes.res[c.id]??0)+' auf der Hand'}</td>`:''}<td class="n"><b>${v.score[c.id]||0}</b></td></tr>`).join('')}</table></div>`:'';
+    el.innerHTML=`<div class="banner ${cls}">${banner}</div><p class="log">${esc(v.log)}</p>
+    <div class="opps">${others.map(c=>{const p=api.P(c.id)||{n:'?',c:'#888'};return`<span class="opp${c.id===v.turn&&v.ph==='play'&&v.sub!=='roundEnd'?' turn':''}${c.left?' left':''}"><span class="dot" style="background:${esc(p.c)}"></span>${esc(p.n)} <small>${c.n} ${c.n===1?'Karte':'Karten'}</small>${c.n===1&&!c.left?`<span class="one">${c.uno?'Letzte!':'!'}</span>`:''}</span>`}).join('')}
+      <span class="dir" title="Spielrichtung">${v.dir>0?'↻':'↺'}</span></div>
+    <div class="table">
+      <button class="pile" id="pile" ${myTurn&&v.sub==='play'&&!v.drawn?'':'disabled'} aria-label="Karte ziehen"><div class="uc back"><span class="big">FW</span></div>${v.deck} Karten</button>
+      <div class="pile">${cardHTML(v.top)}<span class="colorring"><i style="background:var(--c${esc(v.color)})"></i>${esc(CN[v.color]||'')}</span></div>
+    </div>
+    ${v.unoVuln&&v.unoVuln!==api.me?`<button class="catch" id="catch">${nmv(v.unoVuln)} hat nicht „Letzte Karte!“ gerufen – erwischt!</button>`:''}
+    <div class="hand">${hand.map(c=>cardHTML(c,`data-id="${c.id}" ${can(c)?'':'disabled'}`,can(c)?' can':'')).join('')}</div>
+    <p class="status" style="text-align:center">${hand.length} ${hand.length===1?'Karte':'Karten'} auf der Hand${v.unoSaid&&hand.length<=2?' · „Letzte Karte!“ gerufen':''}</p>${scoreTbl}`;
+    el.querySelectorAll('button.uc[data-id]').forEach(b=>{b.onclick=()=>{const c=hand.find(c=>c.id===+b.dataset.id);if(!c)return;
+      if(c.c==='w'){pickColor(col=>api.act({t:'play',id:c.id,color:col}))}else api.act({t:'play',id:c.id})}});
+    const pile=el.querySelector('#pile');if(pile)pile.onclick=()=>api.act({t:'draw'});
+    const ct=el.querySelector('#catch');if(ct)ct.onclick=()=>{sfx('bad');api.act({t:'catch'})};
+    const unoBtn=v.ph==='play'&&v.sub!=='roundEnd'&&hand.length>0&&hand.length<=2&&!v.unoSaid?`<button class="uno" id="uno">Letzte Karte!</button>`:'';
+    let d='';
+    if(v.ph==='over')d=api.isHost?`<button class="pri" id="again">Neues Spiel</button>`:`<button disabled>Warte auf den Host …</button>`;
+    else if(v.sub==='roundEnd')d=api.isHost?`<button class="pri" id="next">Nächste Runde</button>`:`<button disabled>Warte auf den Host …</button>`;
+    else if(myTurn&&v.sub==='challenge')d=`<button id="doubt">Anzweifeln</button><button class="pri" id="accept">4 ziehen</button>`;
+    else if(myTurn&&v.sub==='stack')d=unoBtn+`<button class="pri" id="take">${v.stack} ziehen</button>`;
+    else if(myTurn&&v.sub==='color0')d='';
+    else if(myTurn)d=unoBtn+(v.drawn?`<button id="keep">Behalten</button>`:`<button class="pri" id="draw">Karte ziehen</button>`);
+    else d=unoBtn;
+    api.dock(d);
+    const q=s=>document.querySelector(s),on=(s,f)=>{const e=q(s);if(e)e.onclick=f};
+    on('#again',()=>api.toLobby());on('#next',()=>api.act({t:'next'}));on('#keep',()=>api.act({t:'pass'}));on('#draw',()=>api.act({t:'draw'}));
+    on('#doubt',()=>api.act({t:'doubt'}));on('#accept',()=>api.act({t:'accept'}));on('#take',()=>api.act({t:'take'}));on('#uno',()=>{sfx('pop');api.act({t:'uno'})});
+    if(myTurn&&v.sub==='color0'&&!pendingWild)pickColor(col=>api.act({t:'color0',color:col}),true);
+    if(!myTurn&&pendingWild&&!pendingWild.dataset.free){pendingWild.remove();pendingWild=null}
+  }});
 function cardHTML(c,attrs,cls){if(!c)return'';const sym={skip:'⊘',rev:'⇄'}[c.v]||c.v;
   const inner=c.c==='w'?`<span class="quad">${c.v==='+4'?'+4':''}</span>`:`<span class="big">${esc(sym)}</span>`;
   const corner=c.c==='w'?(c.v==='+4'?'+4':'★'):sym;
   return`<${attrs?'button':'div'} class="uc ${esc(c.c)}${cls||''}" ${attrs||''} aria-label="${esc(label(c))}">${inner}<span class="cn a">${esc(corner)}</span><span class="cn b">${esc(corner)}</span></${attrs?'button':'div'}>`}
-
-let pendingWild=null;
-Party({id:'farbwechsel',title:'Farbwechsel',sub:'Das schnelle Kartenspiel nach den bekannten Ablege-Regeln: Farbe oder Zahl bedienen, Aktionskarten nutzen, als Erster alle Karten loswerden. 2–6 Spieler.',min:2,max:6,
-  rules:`<p>Jeder bekommt 7 Karten. Lege eine Karte gleicher <b>Farbe</b> oder gleicher <b>Zahl/Symbol</b> ab. Kannst oder willst du nicht, ziehst du eine Karte – passt sie, darfst du sie sofort spielen.</p>
-  <p><b>⊘ Aussetzen:</b> Der Nächste setzt aus. <b>⇄ Richtungswechsel:</b> Die Reihenfolge dreht sich (zu zweit wie Aussetzen). <b>+2:</b> Der Nächste zieht 2 und setzt aus. <b>Farbwahl:</b> Passt immer, du bestimmst die Farbe. <b>Farbwahl +4:</b> Wie Farbwahl, der Nächste zieht 4 und setzt aus.</p><p>Wer zuerst keine Karten mehr hat, gewinnt.</p>`,
-  start(G){G.deck=makeDeck();G.order=G.players.map(p=>p.id);G.hands={};G.order.forEach(id=>G.hands[id]=G.deck.splice(0,7));
-    let t;for(let k=0;k<200;k++){t=G.deck.shift();if(t.c!=='w'&&/^\d$/.test(t.v))break;G.deck.push(t);t=null}
-    G.discard=[t];G.color=t.c;G.dir=1;G.turn=Math.floor(Math.random()*G.order.length);G.drawn=null;G.winner='';G.log='Startkarte: '+label(t)},
-  act(G,from,a){if(G.ph!=='play')return;if(from!==cur(G))return'Du bist gerade nicht dran';const hand=G.hands[from];
-    if(a.t==='play'){const c=hand.find(c=>c.id===a.id);if(!c)return;if(G.drawn&&G.drawn.id!==c.id)return'Du kannst nur die gezogene Karte spielen';
-      if(!playable(G,c))return'Die Karte passt nicht';if(c.c==='w'&&!COL.includes(a.color))return'Bitte eine Farbe wählen';
-      hand.splice(hand.indexOf(c),1);G.discard.push(c);G.color=c.c==='w'?a.color:c.c;G.drawn=null;
-      let log=nm(G,from)+' spielt '+label(c)+(c.c==='w'?' → '+CN[a.color]:'');
-      if(!hand.length){G.ph='over';G.winner=from;G.log=log+' – und hat keine Karten mehr!';return}
-      if(c.v==='skip'){adv(G,1);log+=', '+nm(G,cur(G))+' setzt aus';adv(G,1)}
-      else if(c.v==='rev'){if(active(G).length===2){adv(G,1);log+=', '+nm(G,cur(G))+' setzt aus';adv(G,1)}else{G.dir*=-1;log+=', Richtung gedreht';adv(G,1)}}
-      else if(c.v==='+2'||c.v==='+4'){const n=c.v==='+2'?2:4;adv(G,1);drawN(G,cur(G),n);log+=', '+nm(G,cur(G))+' zieht '+n+' und setzt aus';adv(G,1)}
-      else adv(G,1);
-      if(hand.length===1)log+=' – '+nm(G,from)+' hat nur noch eine Karte!';
-      G.log=log;return}
-    if(a.t==='draw'){if(G.drawn)return'Du hast schon gezogen';drawN(G,from,1);const c=hand[hand.length-1];
-      if(c&&playable(G,c)){G.drawn={id:c.id};G.log=nm(G,from)+' zieht eine Karte …'}else{G.log=nm(G,from)+' zieht eine Karte und passt';adv(G,1)}return}
-    if(a.t==='pass'){if(!G.drawn)return;G.drawn=null;G.log=nm(G,from)+' behält die Karte und passt';adv(G,1);return}},
-  onLeave(G,id){if(G.ph!=='play')return;const act=active(G);if(act.length<2){G.ph='over';G.winner=act[0]||'';G.log='Alle anderen sind weg.';return}if(cur(G)===id){G.drawn=null;adv(G,1)}},
-  view(G,id){return{ph:G.ph,me:id,hand:(G.hands[id]||[]).slice(),top:top(G),color:G.color,turn:cur(G),dir:G.dir,deck:G.deck.length,
-    counts:G.order.map(pid=>({id:pid,n:(G.hands[pid]||[]).length,left:isLeft(G,pid)})),drawn:cur(G)===id?G.drawn:null,log:G.log,winner:G.winner}},
-  render(v,el,api){
-    const myTurn=v.ph==='play'&&v.turn===api.me,ord={r:0,y:1,g:2,b:3,w:4},vo=x=>/^\d$/.test(x)?+x:{skip:10,rev:11,'+2':12,wild:13,'+4':14}[x];
-    const hand=v.hand.sort((a,b)=>ord[a.c]-ord[b.c]||vo(a.v)-vo(b.v));
-    const can=c=>myTurn&&(v.drawn?v.drawn.id===c.id:(c.c==='w'||c.c===v.color||c.v===v.top.v));
-    const tp=api.P(v.turn);let banner,cls='';
-    if(v.ph==='over'){const w=api.P(v.winner);banner=w?(w.id===api.me?'🏆 Du hast gewonnen!':esc(w.n)+' hat gewonnen!'):'Spiel vorbei';cls=w&&w.id===api.me?'me':''}
-    else if(myTurn){banner=v.drawn?'Gezogene Karte passt – ausspielen?':'Du bist dran!';cls='me'}
-    else banner=esc(tp?tp.n:'?')+' ist dran …';
-    const others=v.counts.filter(c=>c.id!==api.me);
-    el.innerHTML=`<div class="banner ${cls}">${banner}</div><p class="log">${esc(v.log)}</p>
-    <div class="opps">${others.map(c=>{const p=api.P(c.id)||{n:'?',c:'#888'};return`<span class="opp${c.id===v.turn&&v.ph==='play'?' turn':''}${c.left?' left':''}"><span class="dot" style="background:${esc(p.c)}"></span>${esc(p.n)} <small>${c.n} Karten</small>${c.n===1&&!c.left?'<span class="one">!</span>':''}</span>`}).join('')}
-      <span class="dir" title="Spielrichtung">${v.dir>0?'↻':'↺'}</span></div>
-    <div class="table">
-      <button class="pile" id="pile" ${myTurn&&!v.drawn?'':'disabled'} aria-label="Karte ziehen"><div class="uc back"><span class="big">FW</span></div>${v.deck} Karten</button>
-      <div class="pile">${cardHTML(v.top)}<span class="colorring"><i style="background:var(--c${esc(v.color)})"></i>${esc(CN[v.color]||'')}</span></div>
-    </div>
-    <div class="hand">${hand.map(c=>cardHTML(c,`data-id="${c.id}" ${can(c)?'':'disabled'}`,can(c)?' can':'')).join('')}</div>
-    <p class="status" style="text-align:center">${hand.length} Karten auf der Hand</p>`;
-    el.querySelectorAll('button.uc[data-id]').forEach(b=>{b.onclick=()=>{const c=hand.find(c=>c.id===+b.dataset.id);if(!c)return;
-      if(c.c==='w'){pickColor(col=>api.act({t:'play',id:c.id,color:col}))}else api.act({t:'play',id:c.id})}});
-    const pile=el.querySelector('#pile');if(pile)pile.onclick=()=>api.act({t:'draw'});
-    if(v.ph==='over')api.dock(api.isHost?`<button class="pri" id="again">Neue Runde</button>`:`<button disabled>Warte auf den Host …</button>`);
-    else if(myTurn)api.dock(v.drawn?`<button id="keep">Behalten &amp; passen</button>`:`<button class="pri" id="draw">Karte ziehen</button>`);
-    else api.dock('');
-    const q=s=>document.querySelector(s);
-    if(q('#again'))q('#again').onclick=()=>api.toLobby();if(q('#keep'))q('#keep').onclick=()=>api.act({t:'pass'});if(q('#draw'))q('#draw').onclick=()=>api.act({t:'draw'});
-    if(!myTurn&&pendingWild){pendingWild.remove();pendingWild=null}
-  }});
-function pickColor(cb){if(pendingWild)pendingWild.remove();const m=document.createElement('div');m.className='modal';
-  m.innerHTML=`<div><h2>Welche Farbe?</h2><div class="picker">${COL.map(c=>`<button data-c="${c}" style="background:var(--c${c})">${CN[c]}</button>`).join('')}</div><button id="cx" style="width:100%;margin-top:10px">Abbrechen</button></div>`;
-  document.body.appendChild(m);pendingWild=m;m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{m.remove();pendingWild=null;cb(b.dataset.c)});m.querySelector('#cx').onclick=()=>{m.remove();pendingWild=null}}
+function pickColor(cb,forced){if(pendingWild)pendingWild.remove();const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div><h2>Welche Farbe?</h2><div class="picker">${COL.map(c=>`<button data-c="${c}" style="background:var(--c${c})">${CN[c]}</button>`).join('')}</div>${forced?'':'<button id="cx" style="width:100%;margin-top:10px">Abbrechen</button>'}</div>`;
+  document.body.appendChild(m);pendingWild=m;m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{m.remove();pendingWild=null;cb(b.dataset.c)});const cx=m.querySelector('#cx');if(cx)cx.onclick=()=>{m.remove();pendingWild=null}}
 }
 </script>
 </body>

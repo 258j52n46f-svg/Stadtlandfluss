@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="../lib/party.js"></script>
 <style>
 /* VOICE: lively, friendly party game among friends
    IDEA: the squared school-notebook page you play SLF on, with the red margin line
@@ -66,6 +67,7 @@ button:disabled{opacity:.45;cursor:default}
 .res .pt{font-family:Kalam,cursive;font-size:22px;font-weight:700;white-space:nowrap}
 .res.bad b{text-decoration:line-through;color:var(--soft)}.res.bad .pt{color:var(--soft)}
 .res.good .pt{color:var(--ok)}
+.res.voted{outline:2px dashed var(--red);outline-offset:1px}
 .res[disabled]{opacity:1;cursor:default}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1px dashed var(--line);text-align:left}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -97,6 +99,10 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const DEF=['Stadt','Land','Fluss','Name','Tier','Beruf'];
+const PRESETS=[['Klassisch',DEF],['Erweitert',['Stadt','Land','Fluss','Name','Tier','Beruf','Pflanze','Marke','Promi','Essen','Sportart','Gegenstand']],
+  ['Lustig',['Ausrede fürs Zuspätkommen','Schlechter Name für ein Haustier','Ort zum Einschlafen','Etwas, das man nicht verschenkt','Grund zum Schlussmachen','Was man im Urlaub vergisst']],
+  ['Spicy 18+',['Ort für ein Date','Anmachspruch','Spitzname für den Partner','Sexy Kleidungsstück','Grund für einen Kuss','Etwas, das man im Bett macht']]];
+let myX={r:-1,k:[]};
 const LETTERS='ABCDEFGHIJKLMNOPRSTUVWZ';
 const TIMES=[[0,'Ohne'],[60,'1 Min'],[90,'1:30'],[120,'2 Min'],[180,'3 Min']];
 const norm=s=>String(s||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -161,15 +167,20 @@ function game(){if(isHost)return myP.g;const h=peers.filter(p=>p.presence&&p.pre
 
 function score(g){const ps=players(),out=ps.map(p=>({name:String(p.presence.n),me:!!p.sameTab,pts:[],tot:0}));const ov=g.ov||{};
   (g.c||[]).forEach((c,i)=>{const vals=ps.map(p=>{const a=p.presence.a;const v=a&&a.r===g.r&&Array.isArray(a.v)?String(a.v[i]||''):'';const nv=norm(v);const k=p.presence.n+'|'+i;
-      const auto=!!nv&&nv[0]===String(g.L).toLowerCase();return{v,nv,k,auto,ok:k in ov?!!ov[k]&&!!nv:auto}});
+      const auto=!!nv&&nv[0]===String(g.L).toLowerCase();const voters=ps.filter(q=>q!==p&&q.presence.x&&q.presence.x.r===g.r&&Array.isArray(q.presence.x.k)&&q.presence.x.k.includes(k));
+      const others=Math.max(1,ps.length-1),bad=voters.length>0&&voters.length*2>=others;
+      return{v,nv,k,auto,votes:voters.length,mine:voters.some(q=>q.sameTab),own:!!p.sameTab,ok:k in ov?!!ov[k]&&!!nv:auto&&!bad}});
     const valid=vals.filter(x=>x.ok);
     vals.forEach((x,j)=>{const pt=!x.ok?0:valid.length===1?20:valid.filter(y=>y.nv===x.nv).length>1?5:10;out[j].pts[i]={...x,pt};out[j].tot+=pt})});
   return out}
 
 function pickLetter(used){const left=[...LETTERS].filter(l=>!used.includes(l));const pool=left.length?left:[...LETTERS];return{L:pool[Math.floor(Math.random()*pool.length)],used:left.length?used:[]}}
-function startRound(commit){const g=myP.g;let sc={...g.sc};if(commit)score(g).forEach(s=>sc[s.name]=(sc[s.name]||0)+s.tot);
-  const {L,used}=pickLetter(g.used||[]);setG({ph:'play',r:g.r+1,L,used:[...used,L],end:g.t?Date.now()+g.t*1000:0,stopBy:'',ov:{},sc})}
-function toLobby(commit,reset){const g=myP.g;let sc=reset?{}:{...g.sc};if(commit)score(g).forEach(s=>sc[s.name]=(sc[s.name]||0)+s.tot);setG({ph:'lobby',sc,stopBy:'',ov:{}})}
+function commitHist(g){const row={r:g.r,L:g.L,p:{}};score(g).forEach(s=>row.p[s.name]=s.tot);return[...(g.hist||[]),row].slice(-10)}
+function startRound(commit){const g=myP.g;let sc={...g.sc},hist=g.hist||[];if(commit){score(g).forEach(s=>sc[s.name]=(sc[s.name]||0)+s.tot);hist=commitHist(g)}
+  const {L,used}=pickLetter(g.used||[]);setG({ph:'play',r:g.r+1,L,used:[...used,L],end:g.t?Date.now()+g.t*1000:0,stopBy:'',ov:{},sc,hist})}
+function toLobby(commit,reset){const g=myP.g;let sc=reset?{}:{...g.sc},hist=reset?[]:g.hist||[];if(commit){score(g).forEach(s=>sc[s.name]=(sc[s.name]||0)+s.tot);hist=commitHist(g)}setG({ph:'lobby',sc,stopBy:'',ov:{},hist})}
+function histTable(g){const h=g.hist||[];if(!h.length)return'';const names=[...new Set(h.flatMap(r=>Object.keys(r.p)))];
+  return`<details class="card"><summary style="font-weight:700;cursor:pointer">Punkteverlauf</summary><div style="overflow-x:auto"><table><tr><th>Runde</th>${names.map(n=>`<th class="n">${esc(n)}</th>`).join('')}</tr>${h.map(r=>`<tr><td>${r.r} · ${esc(r.L)}</td>${names.map(n=>`<td class="n">${r.p[n]??'–'}</td>`).join('')}</tr>`).join('')}</table></div></details>`}
 
 function flush(){clearTimeout(sendT);setP({a:{r:ans.r,v:ans.v.map(v=>String(v).slice(0,40))}});LS.set('slf-a-'+code,ans)}
 
@@ -203,12 +214,12 @@ function renderLobby(g){
   <div class="card"><h2 style="margin-top:0">Kategorien</h2>
     <div class="chips" id="chips">${g.c.map((c,i)=>isHost?`<span class="chip">${esc(c)}<button data-del="${i}" aria-label="${esc(c)} entfernen">×</button></span>`:`<span class="chip ro">${esc(c)}</span>`).join('')}</div>
     ${isHost?`<div class="row" style="margin-top:12px"><input type="text" id="newcat" maxlength="24" placeholder="Eigene Kategorie, z. B. Automarke"><button id="addcat">Hinzufügen</button></div>
-    <div class="row" style="margin-top:10px"><button id="defcat" style="min-height:40px;font-weight:600;border-width:1.5px">Standard wiederherstellen</button><span class="status" style="margin:0">${g.c.length}/12</span></div>`:''}
+    <p class="status" style="margin:12px 0 6px">Fertige Sets: ${g.c.length}/12 Kategorien</p><div class="seg">${PRESETS.map(([n],i)=>`<button data-pre="${i}">${esc(n)}</button>`).join('')}</div>`:''}
   </div>
   <div class="card"><h2 style="margin-top:0">Zeit pro Runde</h2>
     <div class="seg">${TIMES.map(([s,l])=>`<button data-t="${s}" class="${g.t===s?'on':''}" ${isHost?'':'disabled'}>${l}</button>`).join('')}</div>
-    <p class="rules">Ohne Zeit endet die Runde, sobald jemand STOPP drückt. Punkte: allein in der Kategorie 20, eigene Antwort 10, doppelte Antwort 5.</p></div>
-  ${tot.length?`<div class="card"><h2 style="margin-top:0">Punktestand</h2><table>${tot.map(([n,p],i)=>`<tr class="${i?'':'lead'}"><td>${esc(n)}</td><td class="n">${p}</td></tr>`).join('')}</table>${isHost?`<button id="reset" style="margin-top:10px">Punkte zurücksetzen</button>`:''}</div>`:''}`;
+    <p class="rules">Ohne Zeit endet die Runde, sobald jemand STOPP drückt. Punkte: allein in der Kategorie 20, eigene Antwort 10, doppelte Antwort 5. Bei der Auswertung kann jeder Antworten anzweifeln – stimmt mindestens die Hälfte der anderen dagegen, zählt sie nicht.</p></div>
+  ${tot.length?`<div class="card"><h2 style="margin-top:0">Punktestand</h2><table>${tot.map(([n,p],i)=>`<tr class="${i?'':'lead'}"><td>${esc(n)}</td><td class="n">${p}</td></tr>`).join('')}</table>${isHost?`<button id="reset" style="margin-top:10px">Punkte zurücksetzen</button>`:''}</div>`:''}${histTable(g)}`;
   if(isHost){dock.classList.remove('hide');dock.firstElementChild.innerHTML=`<button class="pri" id="start">Runde ${g.r+1} starten</button>`;
     $('#start').onclick=()=>{if(!myP.g.c.length){toast('Füge mindestens eine Kategorie hinzu');return}startRound(false)};
     const save=c=>{LS.set('slf-cats',c);setG({c})};
@@ -216,7 +227,7 @@ function renderLobby(g){
     const add=()=>{const v=$('#newcat').value.trim().slice(0,24);if(!v)return;if(myP.g.c.length>=12){toast('Maximal 12 Kategorien');return}
       if(myP.g.c.some(c=>norm(c)===norm(v))){toast('Gibt es schon');return}save([...myP.g.c,v])};
     $('#addcat').onclick=add;$('#newcat').onkeydown=e=>{if(e.key==='Enter')add()};
-    $('#defcat').onclick=()=>save(DEF.slice());
+    app.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>save(PRESETS[+b.dataset.pre][1].slice()));
     app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{LS.set('slf-time',+b.dataset.t);setG({t:+b.dataset.t})});
     const r=$('#reset');if(r)r.onclick=()=>toLobby(false,true);
   }else{dock.classList.remove('hide');dock.firstElementChild.innerHTML=`<button disabled>Warte, bis der Host startet …</button>`}
@@ -234,25 +245,31 @@ function renderPlay(g){
   $('#stop').onclick=()=>{const filled=ans.v.filter(v=>String(v).trim()).length;if(filled<g.c.length&&!$('#stop').dataset.sure){$('#stop').dataset.sure=1;$('#stop').textContent=`Erst ${filled}/${g.c.length} – trotzdem STOPP?`;return}
     clearTimeout(sendT);setP({a:{r:ans.r,v:ans.v.map(v=>String(v).slice(0,40))},stop:g.r});LS.set('slf-a-'+code,ans);$('#stop').disabled=true;$('#stop').textContent='STOPP gedrückt …'};
   const first=app.querySelector('[data-i]');if(first&&!ans.v.some(v=>v))first.focus({preventScroll:true});
+  if(window._spun!==code+g.r){window._spun=code+g.r;const le=app.querySelector('.letter');let k=0;sfx('spin');const iv=setInterval(()=>{if(!le.isConnected){clearInterval(iv);return}le.textContent=LETTERS[Math.floor(Math.random()*LETTERS.length)];if(++k>13){clearInterval(iv);le.textContent=g.L;sfx('reveal')}},85)}
 }
 
 function renderReview(g){
   app.innerHTML=header()+`
   <div class="letterbox"><span class="letter" style="font-size:96px;animation:none">${esc(g.L)}</span><div><div class="status" style="margin:0">Runde ${g.r} vorbei</div>
   <div class="hand" style="font-size:24px;font-weight:700">${g.stopBy?esc(g.stopBy)+' hat STOPP gerufen!':'Die Zeit ist um!'}</div></div></div>
-  ${isHost?'<p class="sub">Tippe auf eine Antwort, um sie als gültig oder ungültig zu werten.</p>':'<p class="sub">Der Host prüft die Antworten.</p>'}
+  <p class="sub">Tippe auf eine Antwort, die du nicht gelten lassen willst (👎). Stimmt mindestens die Hälfte der anderen dagegen, gibt es 0 Punkte.${isHost?' Als Host kannst du lange drücken, um eine Antwort direkt zu werten.':''}</p>
   <div id="review"></div>
-  <div class="card"><h2 style="margin-top:0">Punkte</h2><table id="totals"></table></div>`;
+  <div class="card"><h2 style="margin-top:0">Punkte</h2><table id="totals"></table></div>${histTable(g)}`;
+  if(window._rv!==code+g.r){window._rv=code+g.r;sfx('reveal')}
+  if(myX.r!==g.r)myX={r:g.r,k:[]};
+  $('#review').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||b.dataset.own==='1')return;const k=b.dataset.k,i=myX.k.indexOf(k);if(i>=0)myX.k.splice(i,1);else myX.k.push(k);sfx('click');setP({x:{r:g.r,k:myX.k.slice(0,60)}})});
+  if(isHost){let lt=0;$('#review').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');if(!b)return;lt=setTimeout(()=>{lt=-1;const ov={...(myP.g.ov||{})};ov[b.dataset.k]=b.dataset.ok!=='1';setG({ov});toast('Host-Entscheidung gesetzt')},650)});
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('#review').addEventListener(ev,()=>{if(lt>0)clearTimeout(lt)}))}
   if(isHost){dock.classList.remove('hide');dock.firstElementChild.innerHTML=`<button id="lob">Zur Lobby</button><button class="pri" id="next">Nächste Runde</button>`;
     $('#next').onclick=()=>startRound(true);$('#lob').onclick=()=>toLobby(true,false);
-    $('#review').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const ov={...(myP.g.ov||{})};ov[b.dataset.k]=b.dataset.ok!=='1';setG({ov})}}
+}
 }
 
 function update(g){
   renderPlayers(g);if(!g)return;
   if(g.ph==='play'){const t=$('#timer');if(t&&g.t){const s=Math.max(0,Math.ceil((g.end-Date.now())/1000));t.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');t.classList.toggle('low',s<=10)}}
   if(g.ph==='review'){const sc=score(g),rv=$('#review');if(!rv)return;
-    const html=g.c.map((c,i)=>`<div class="card cat"><h3>${esc(c)}</h3>${sc.map(s=>{const p=s.pts[i];return`<button class="res ${p.ok?'good':'bad'}" data-k="${esc(p.k)}" data-ok="${p.ok?1:0}" ${isHost&&p.nv?'':'disabled'}><span><small>${esc(s.name)}${s.me?' (du)':''}</small><b>${p.v?esc(p.v):'–'}</b></span><span class="pt">${p.pt?'+'+p.pt:'0'}</span></button>`}).join('')}</div>`).join('');
+    const html=g.c.map((c,i)=>`<div class="card cat"><h3>${esc(c)}</h3>${sc.map(s=>{const p=s.pts[i];return`<button class="res ${p.ok?'good':'bad'}${p.mine?' voted':''}" data-k="${esc(p.k)}" data-ok="${p.ok?1:0}" data-own="${p.own?1:0}" ${p.nv?'':'disabled'}><span><small>${esc(s.name)}${s.me?' (du)':''}${p.votes?' · 👎 '+p.votes:''}</small><b>${p.v?esc(p.v):'–'}</b></span><span class="pt">${p.pt?'+'+p.pt:'0'}</span></button>`}).join('')}</div>`).join('');
     if(rv.dataset.h!==html){rv.innerHTML=html;rv.dataset.h=html}
     const rows=sc.map(s=>({n:s.name,r:s.tot,t:(g.sc&&+g.sc[s.name]||0)+s.tot})).sort((a,b)=>b.t-a.t);
     const th=`<tr><th>Name</th><th class="n">Runde</th><th class="n">Gesamt</th></tr>`+rows.map((r,i)=>`<tr class="${i?'':'lead'}"><td>${esc(r.n)}</td><td class="n">+${r.r}</td><td class="n">${r.t}</td></tr>`).join('');
