@@ -42,6 +42,7 @@ button.uc.can{transform:translateY(-8px);box-shadow:0 8px 16px #000a,0 0 0 3px v
 .colorring i{width:18px;height:18px;border-radius:50%;display:inline-block;border:2px solid #fff}
 .hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px 0 6px}
 .hand .uc{--w:clamp(56px,16vw,72px)}
+.fan .uc{--w:var(--cw)}
 .picker{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.picker button{min-height:70px;border:3px solid #fff;color:#fff;font-size:18px}
 .dir{font-size:22px;color:var(--soft)}
 .uno{background:#ffd166;border-color:#ffd166;color:#2a1a00;font-family:var(--head);font-weight:400;font-size:20px}
@@ -150,15 +151,19 @@ Party({id:'farbwechsel',title:'Farbwechsel',sub:'Das Ablegespiel nach den Origin
     el.innerHTML=`<div class="banner ${cls}">${banner}</div><p class="log">${esc(v.log)}</p>
     <div class="opps">${others.map(c=>{const p=api.P(c.id)||{n:'?',c:'#888'};return`<span class="opp${c.id===v.turn&&v.ph==='play'&&v.sub!=='roundEnd'?' turn':''}${c.left?' left':''}"><span class="dot" style="background:${esc(p.c)}"></span>${esc(p.n)} <small>${c.n} ${c.n===1?'Karte':'Karten'}</small>${c.n===1&&!c.left?`<span class="one">${c.uno?'Letzte!':'!'}</span>`:''}</span>`}).join('')}
       <span class="dir" title="Spielrichtung">${v.dir>0?'↻':'↺'}</span></div>
-    <div class="table">
+    <div class="table table3d">
       <button class="pile" id="pile" ${myTurn&&v.sub==='play'&&!v.drawn?'':'disabled'} aria-label="Karte ziehen"><div class="uc back"><span class="big">FW</span></div>${v.deck} Karten</button>
       <div class="pile">${cardHTML(v.top)}<span class="colorring"><i style="background:var(--c${esc(v.color)})"></i>${esc(CN[v.color]||'')}</span></div>
     </div>
     ${v.unoVuln&&v.unoVuln!==api.me?`<button class="catch" id="catch">${nmv(v.unoVuln)} hat nicht „Letzte Karte!“ gerufen – erwischt!</button>`:''}
-    <div class="hand">${hand.map(c=>cardHTML(c,`data-id="${c.id}" ${can(c)?'':'disabled'}`,can(c)?' can':'')).join('')}</div>
+    <div id="myhand"></div><p class="handhint"></p>
     <p class="status" style="text-align:center">${hand.length} ${hand.length===1?'Karte':'Karten'} auf der Hand${v.unoSaid&&hand.length<=2?' · „Letzte Karte!“ gerufen':''}</p>${scoreTbl}`;
-    el.querySelectorAll('button.uc[data-id]').forEach(b=>{b.onclick=()=>{const c=hand.find(c=>c.id===+b.dataset.id);if(!c)return;
-      if(c.c==='w'){pickColor(col=>api.act({t:'play',id:c.id,color:col}))}else api.act({t:'play',id:c.id})}});
+    if(window._rd!==v.round){window._rd=v.round;FX.resetHand(true)}
+    FX.hand(el.querySelector('#myhand'),hand.map(c=>({id:c.id,ok:can(c),html:cardHTML(c,`data-id="${c.id}"`)})),id=>{const c=hand.find(c=>c.id===id);if(!c)return;
+      if(c.c==='w')pickColor(col=>api.act({t:'play',id:c.id,color:col}));else api.act({t:'play',id:c.id})},{dim:myTurn,hint:myTurn&&v.sub!=='challenge'?'Karte antippen zum Anheben':'',why:myTurn?'Diese Karte passt gerade nicht':''});
+    const topEl=el.querySelectorAll('.table .pile')[1];if(topEl)FX.land(topEl.querySelector('.uc'),'f'+v.round+'-'+v.top.id,'top',v.top.id);
+    const wk=v.ph+v.sub+v.round;if(window._wk!==wk){window._wk=wk;if(v.ph==='over'&&v.winner===api.me)FX.confetti();else if(v.sub==='roundEnd'&&v.roundRes&&v.roundRes.w===api.me)FX.burst({n:120})}
+    const mc=(v.counts.find(c=>c.id===api.me)||{}).n;if(window._mc!==undefined&&mc>=window._mc+2&&v.ph==='play')FX.shake(el.querySelector('#myhand'));window._mc=mc;
     const pile=el.querySelector('#pile');if(pile)pile.onclick=()=>api.act({t:'draw'});
     const ct=el.querySelector('#catch');if(ct)ct.onclick=()=>{sfx('bad');api.act({t:'catch'})};
     const unoBtn=v.ph==='play'&&v.sub!=='roundEnd'&&hand.length>0&&hand.length<=2&&!v.unoSaid?`<button class="uno" id="uno">Letzte Karte!</button>`:'';

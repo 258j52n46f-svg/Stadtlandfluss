@@ -46,6 +46,8 @@ button.wc.can{transform:translateY(-8px);box-shadow:0 8px 16px #000a,0 0 0 3px v
 .trick .empty{color:var(--soft)}
 .hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px 0 6px}
 .hand .wc{--w:clamp(54px,15vw,68px)}
+.fan .wc{--w:var(--cw)}
+.fan .wc.tr::after{top:2px;right:2px}
 .bids{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.bids button{min-width:52px;font-size:18px}
 .suits{display:grid;grid-template-columns:1fr 1fr;gap:10px}.suits button{color:#fff;border:0;min-height:60px;font-size:17px}
 </style></head>
@@ -135,12 +137,20 @@ Party({id:'hellseher',title:'Hellseher',sub:'Das Stich-Ansage-Spiel nach den Ori
     if(myTurn&&v.sub==='trump')action=`<div class="card"><h2>Trumpf wählen</h2><p class="status" style="margin:0 0 10px">Ein Zauberer wurde aufgedeckt – du als Geber bestimmst den Trumpf.</p><div class="suits">${SU.map(s=>`<button data-s="${s}" style="background:var(--s${s})">${GL[s]} ${SS[s]}</button>`).join('')}</div></div>`;
     el.innerHTML=`<div class="banner ${cls}">${banner}</div><p class="log">${esc(v.log)}</p>
       <div class="info"><span class="status">Runde ${v.r} von ${v.nR}</span>${trumpBox}${v.prev?'<button id="pt" style="margin-left:auto;padding:8px 12px;font-weight:600">Letzter Stich</button>':''}</div>
-      <div class="trick">${trick}</div>${action}
-      ${v.ph==='over'?'':`<div class="hand">${hand.map(c=>{const ok=v.legal.includes(c.id);return card(c,`data-id="${c.id}" ${ok?'':'disabled'}`,(ok?' can':'')+(v.trump&&c.s===v.trump?' tr':''))}).join('')}</div>`}
+      <div class="trick table3d">${trick}</div>${action}
+      ${v.ph==='over'?'':'<div id="myhand"></div><p class="handhint"></p>'}
       <div class="card">${table}</div>${block}`;
     el.querySelectorAll('[data-bid]').forEach(b=>b.onclick=()=>{sfx('click');api.act({t:'bid',n:+b.dataset.bid})});
     el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>api.act({t:'trump',s:b.dataset.s}));
-    el.querySelectorAll('button.wc[data-id]').forEach(b=>b.onclick=()=>{el.querySelectorAll('button.wc[data-id]').forEach(x=>x.disabled=true);api.act({t:'play',id:+b.dataset.id})});
+    if(window._rd!==v.r){window._rd=v.r;FX.resetHand(true)}
+    const hb=el.querySelector('#myhand');const canPlay=v.sub==='play'&&v.turn===api.me;
+    if(hb)FX.hand(hb,hand.map(c=>({id:c.id,ok:v.legal.includes(c.id),html:card(c,`data-id="${c.id}"`,v.trump&&c.s===v.trump?' tr':'')})),id=>api.act({t:'play',id}),
+      {dim:canPlay,hint:canPlay?'Karte antippen zum Anheben':v.sub==='bid'?'Schau dir deine Karten an und sag an':'',why:canPlay?'Du musst die ausgespielte Farbe bedienen':''});
+    el.querySelectorAll('.trick figure').forEach((f,i)=>{const x=v.trick[i];if(x)FX.land(f.querySelector('.wc'),'h'+v.r+'-'+x.card.id,x.id===api.me?'bottom':'top',x.card.id)});
+    const wk=v.ph+v.sub+v.r+v.trickWinner;if(window._wk!==wk){window._wk=wk;
+      if(v.ph==='over'){const top=Math.max(...v.order.map(id=>v.scores[id]));if(v.scores[api.me]===top)FX.confetti()}
+      else if(v.sub==='trickEnd'&&v.trickWinner===api.me){const t=el.querySelector('.trick').getBoundingClientRect();FX.burst({n:60,spark:true,x:t.left+t.width/2,y:t.top+t.height/2,colors:['#e9c46a','#fff3b0','#ffffff']})}
+      else if(v.sub==='roundEnd'&&v.last&&v.last.d[api.me]&&v.last.d[api.me].delta>0)FX.burst({n:90})}
     const pt=el.querySelector('#pt');if(pt)pt.onclick=()=>{const m=document.createElement('div');m.className='modal';m.innerHTML=`<div><h2>Letzter Stich</h2><div class="trick" style="min-height:0">${v.prev.cards.map(x=>`<figure class="${x.id===v.prev.w?'win':''}">${card(x.card)}<figcaption>${esc(nmv(x.id))}</figcaption></figure>`).join('')}</div><button style="width:100%">Schließen</button></div>`;document.body.appendChild(m);m.onclick=()=>m.remove()};
     if(v.ph==='over')api.dock(api.isHost?`<button class="pri" id="again">Neues Spiel</button>`:`<button disabled>Warte auf den Host …</button>`);
     else if(v.sub==='roundEnd')api.dock(api.isHost?`<button class="pri" id="next">Nächste Runde</button>`:`<button disabled>Warte auf den Host …</button>`);

@@ -8,8 +8,8 @@ HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE)
 from playwright.sync_api import sync_playwright
 game=sys.argv[1]; n=int(sys.argv[2]); iters=int(sys.argv[3])
 SEL={
- 'farbwechsel':['.modal [data-c]','#catch','#uno','#accept','#doubt','#take','button.uc.can','#keep','#draw','#next'],
- 'hellseher':['[data-s]','[data-bid]:not([disabled])','button.wc.can','#next'],
+ 'farbwechsel':['.modal [data-c]','#catch','#uno','#accept','#doubt','#take','.slot.ok','#keep','#draw','#next'],
+ 'hellseher':['[data-s]','[data-bid]:not([disabled])','.slot.ok','#next'],
  'wop':['[data-k]','#rr','#done','#skip'],
  'flasche':['#spin','[data-k]','#done'],
  'wer-wuerde-eher':['[data-id]:not(.on):not([disabled])','#next'],
@@ -46,7 +46,10 @@ try:
                     k=random.randrange(loc.count()) if sel.startswith('[data') or sel.startswith('.modal') else 0
                     if sel in('#uno','#catch') and random.random()<.6: continue
                     if sel in('#doubt','#accept') and random.random()<.5: continue
-                    try: loc.nth(k).evaluate("e=>e.click()");acted=True;steps+=1
+                    try:
+                        loc.nth(k).evaluate("e=>e.click()")
+                        if sel==".slot.ok": pg.wait_for_timeout(30);loc2=pg.locator(".slot.sel");loc2.count() and loc2.first.evaluate("e=>e.click()")
+                        acted=True;steps+=1
                     except Exception as e: pass
                     break
             if acted: pg.wait_for_timeout(40);break

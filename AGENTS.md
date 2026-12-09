@@ -61,6 +61,7 @@ Party({
 - Interne Aktionen beginnen mit `_` (`_start`, `_opt`, `_lobby`) und gehören dem Framework.
 - `render` zeichnet bei jedem Update **komplett neu**. Animationen und Sounds nur auslösen, wenn sich etwas wirklich geändert hat (z. B. per gemerkter ID in `window._k`), sonst flackert es.
 - Globale Helfer: `esc()`, `toast()`, `shuffle()`, `sfx(name)` mit `click, card, turn, good, bad, win, boom, splash, spin, pop, reveal`.
+- Effekte (`window.FX`): `FX.hand(box, [{id,html,ok}], onPlay, {dim,hint,why})` zeichnet die 3D-Kartenhand als Fächer (1. Tippen hebt an, 2. Tippen spielt aus, Karte fliegt auf den Tisch); `FX.land(el, key, from, cardId)` lässt eine Tischkarte einfliegen; `FX.resetHand(true)` vor einer neuen Runde (Austeil-Animation); `FX.confetti()`, `FX.burst({n,x,y,spark,colors})`, `FX.shake(el)`. Klasse `table3d` kippt einen Tischbereich perspektivisch.
 
 ## Regeln für Änderungen
 

@@ -42,7 +42,7 @@ function nextQ(G){const pool=[];for(const c of G.opts.cats)for(const t of PROMPT
 function reveal(G){G.sub='reveal';const t={};Object.values(G.votes).forEach(id=>t[id]=(t[id]||0)+1);const mx=Math.max(0,...Object.values(t));
   Object.keys(t).forEach(id=>{if(t[id]===mx){G.titles[id]=(G.titles[id]||0)+1}});G.tally=t}
 Party({id:'wwe',title:'Wer würde eher?',sub:'Eine Frage, alle stimmen geheim ab – dann wird enthüllt, wen die Gruppe für am ehesten hält. 3–10 Spieler.',min:2,max:10,lateJoin:true,
-  options:[{k:'cats',label:'Kategorien',multi:true,def:['locker'],choices:[['locker','Locker'],['spicy','Spicy 18+']]},{k:'self',label:'Für sich selbst stimmen?',def:'ja',choices:[['ja','Erlaubt'],['nein','Nicht erlaubt']]}],
+  options:[{k:'cats',label:'Kategorien',multi:true,def:['locker'],choices:[['locker','Locker'],['party','Party'],['spicy','Spicy 18+']]},{k:'self',label:'Für sich selbst stimmen?',def:'ja',choices:[['ja','Erlaubt'],['nein','Nicht erlaubt']]}],
   rules:`<p>Jeder stimmt geheim ab, auf wen die Frage am ehesten zutrifft. Sobald alle abgestimmt haben, wird das Ergebnis gezeigt. Wer die meisten Stimmen hat, bekommt einen „Titel“.</p>`,
   start(G){G.used=[];G.titles={};G.n=0;nextQ(G)},
   act(G,from,a){
@@ -53,7 +53,7 @@ Party({id:'wwe',title:'Wer würde eher?',sub:'Eine Frage, alle stimmen geheim ab
   onLeave(G,id){delete G.votes[id];if(G.sub==='vote'&&act(G).length&&act(G).every(x=>G.votes[x]))reveal(G)},
   view(G,id){return{sub:G.sub,q:G.q,n:G.n,mine:G.votes[id]||'',count:Object.keys(G.votes).length,total:act(G).length,voted:Object.keys(G.votes),tally:G.sub==='reveal'?G.tally:null,titles:G.titles,ids:act(G),self:G.opts.self}},
   render(v,el,api){const me=api.me;
-    const fresh=v.q.id!==window._q;if(fresh){window._q=v.q.id;sfx('pop')}if(v.sub==='reveal'&&window._r!==v.q.id){window._r=v.q.id;sfx('reveal')}
+    const fresh=v.q.id!==window._q;if(fresh){window._q=v.q.id;sfx('pop')}if(v.sub==='reveal'&&window._r!==v.q.id){window._r=v.q.id;sfx('reveal');setTimeout(()=>FX.burst({n:120,colors:['#ffd23f','#fff3b0','#ffffff','#7ec8ff']}),200)}
     let body='';
     if(v.sub==='vote'){body=`<div class="votes">${v.ids.map(id=>{const p=api.P(id)||{n:'?',c:'#888'};const dis=id===me&&v.self==='nein';return`<button data-id="${esc(id)}" class="${v.mine===id?'on':''}" ${dis?'disabled':''}><span class="dot" style="background:${esc(p.c)}"></span>${esc(p.n)}${id===me?' (du)':''}</button>`}).join('')}</div>
       <p class="status-line">${v.count} von ${v.total} haben abgestimmt${v.mine?' – du kannst deine Stimme noch ändern':''}</p>`}

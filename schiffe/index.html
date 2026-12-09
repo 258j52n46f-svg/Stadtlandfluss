@@ -37,7 +37,7 @@ button:disabled{opacity:.45;cursor:default}
 .players li:last-child{border:0}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
 .you{color:var(--soft);font-weight:400;font-size:14px}
-.board{display:grid;gap:2px;width:100%;max-width:460px;margin:0 auto;padding:6px;border-radius:14px;background:var(--sea);border:1px solid var(--line)}
+.board{transform:perspective(900px) rotateX(10deg);transform-origin:50% 80%;box-shadow:0 4px 0 #04101e,0 18px 30px #000a;display:grid;gap:2px;width:100%;max-width:460px;margin:0 auto;padding:6px;border-radius:14px;background:var(--sea);border:1px solid var(--line)}
 .board.small{max-width:300px}
 .cell{aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:5px;background:var(--water);display:block;width:100%;z-index:0}
 .cell:disabled{opacity:1;cursor:default}
@@ -233,7 +233,7 @@ function renderLobby(me){
 
 function renderGame(me){
   const L=S.last,playing=S.ph==='play',turnP=P(S.turn),tg=playing?P(nextTurn(S.turn)):null,myTurn=playing&&S.turn===myId&&me.alive;
-  if(L&&L.at!==seenAt){seenAt=L.at;sfx(L.r==='miss'?'splash':'boom');if(L.r==='sunk'||L.r==='out')setTimeout(()=>sfx(L.by===myId?'good':'bad'),450);if(S.ph==='over')setTimeout(()=>sfx('win'),900);else if(S.turn===myId)setTimeout(()=>sfx('turn'),700);try{if(navigator.vibrate){if(L.target===myId&&L.r!=='miss')navigator.vibrate(250);else if(S.turn===myId)navigator.vibrate(60)}}catch(e){}}
+  if(L&&L.at!==seenAt){seenAt=L.at;window._fxShot=L;sfx(L.r==='miss'?'splash':'boom');if(L.r==='sunk'||L.r==='out')setTimeout(()=>sfx(L.by===myId?'good':'bad'),450);if(S.ph==='over')setTimeout(()=>sfx('win'),900);else if(S.turn===myId)setTimeout(()=>sfx('turn'),700);try{if(navigator.vibrate){if(L.target===myId&&L.r!=='miss')navigator.vibrate(250);else if(S.turn===myId)navigator.vibrate(60)}}catch(e){}}
   let banner,cls='';
   if(S.ph==='over'){const w=P(S.winner);banner=w?(w.id===myId?'🏆 Du hast gewonnen!':esc(w.n)+' hat gewonnen!'):'Spiel vorbei';cls=w&&w.id===myId?'me':''}
   else if(myTurn){banner='Du schießt auf '+esc(tg?tg.n:'?')+' – feuer!';cls='me'}
@@ -255,6 +255,10 @@ function renderGame(me){
   ${showEnemy?`<div class="card" style="padding:12px"><h2 style="margin-bottom:8px">${myTurn?'Ziel':'Meer von'}: ${esc(showEnemy.n)}</h2>${enemy(showEnemy)}
     <div class="legend"><span><i style="background:var(--hit)"></i>Treffer</span><span><i style="background:var(--miss)"></i>Wasser</span><span><i style="background:var(--sunk)"></i>Versenkt</span></div></div>`:''}
   <div class="card" style="padding:12px"><h2 style="margin-bottom:8px">Deine Flotte <span class="you">${left(me)}/${FLEET.length} übrig</span></h2>${myBoard(showEnemy?'small':'')}</div>`;
+  if(window._fxShot){const F=window._fxShot;window._fxShot=null;requestAnimationFrame(()=>{const m=app.querySelector('.mark.new');
+    if(m&&F.r!=='miss'){const r=m.getBoundingClientRect();FX.burst({n:F.r==='hit'?40:90,spark:true,x:r.left+r.width/2,y:r.top+r.height/2,colors:['#ff5a36','#ffb000','#fff3c4']})}
+    if(F.target===myId&&F.r!=='miss')FX.shake(app.querySelector('.board.small')||app.querySelector('.board'));
+    if(S.ph==='over'&&S.winner===myId)FX.confetti()})}
   if(myTurn)app.querySelectorAll('.cell.fire').forEach(b=>b.onclick=()=>{app.querySelectorAll('.cell.fire').forEach(x=>x.disabled=true);send({t:'shot',cell:+b.dataset.c})});
   if(S.ph==='over'&&S.stats){const rows=S.players.map(p=>{const st=S.stats[p.id]||{s:0,h:0};return{p,st,q:st.s?Math.round(st.h/st.s*100):0}}).sort((a,b)=>b.q-a.q);
     app.insertAdjacentHTML('beforeend',`<div class="card"><h2>Statistik</h2><table style="width:100%;border-collapse:collapse">${rows.map(r=>`<tr><td style="padding:6px 0"><span class="dot" style="background:${esc(r.p.c)}"></span>${esc(r.p.n)}</td><td style="text-align:right">${r.st.h}/${r.st.s} Treffer</td><td style="text-align:right;font-weight:800;padding-left:10px">${r.q}%</td></tr>`).join('')}</table></div>`)}

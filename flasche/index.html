@@ -26,7 +26,7 @@
 .bottle{position:absolute;left:50%;top:50%;width:18%;height:58%;margin:-29% 0 0 -9%;transform-origin:50% 50%;transition:transform 3.4s cubic-bezier(.12,.75,.15,1)}
 .bottle svg{width:100%;height:100%;filter:drop-shadow(0 6px 6px #000a)}
 @media (prefers-reduced-motion:reduce){.bottle{transition-duration:.01s}}
-.task{margin:14px auto;max-width:440px;border-radius:22px;padding:20px;text-align:center;background:var(--card);border:2px solid var(--line)}
+.task{transform:perspective(900px) rotateX(5deg);box-shadow:0 3px 0 #0006,0 20px 36px #0009;margin:14px auto;max-width:440px;border-radius:22px;padding:20px;text-align:center;background:var(--card);border:2px solid var(--line)}
 .task.w{border-color:var(--w)}.task.p{border-color:var(--p)}
 .task .kind{font-family:var(--head);font-size:34px;line-height:1}.task.w .kind{color:var(--w)}.task.p .kind{color:var(--p)}
 .task .txt{font-size:clamp(20px,5.4vw,24px);font-weight:800;line-height:1.3;margin-top:10px;text-wrap:balance}
@@ -81,7 +81,7 @@ Party({id:'flasche',title:'Flaschendrehen',sub:'Die Flasche entscheidet, wer dra
     const prev=el.querySelector('.bottle');const prevAngle=prev?+prev.dataset.a:v.angle;
     el.innerHTML=`<div class="banner ${cls}">${banner}</div><p class="log">${esc(v.log)}</p><div class="circle">${seats}<div class="bottle" data-a="${v.angle}" style="transform:rotate(${prevAngle}deg)">${BOTTLE}</div></div>${below}`;
     const b=el.querySelector('.bottle');if(prevAngle!==v.angle){if(v.sub==='spinning')sfx('spin');requestAnimationFrame(()=>requestAnimationFrame(()=>{b.style.transform=`rotate(${v.angle}deg)`}))}
-    if(v.sub==='choose'&&shown!==v.angle){shown=v.angle;sfx(v.target===me?'turn':'pop')}
+    if((v.sub==='choose'||v.sub==='show')&&shown!==v.angle){shown=v.angle;sfx(v.target===me?'turn':'pop');const h=el.querySelector('.seat.hit');if(h){const r=h.getBoundingClientRect();FX.burst({n:70,spark:true,x:r.left+r.width/2,y:r.top+r.height/2,colors:['#ffb347','#fff3c4','#ffffff']})}}
     el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{sfx('reveal');api.act({t:'pick',k:x.dataset.k})});
     const canFin=v.sub==='show'&&(v.target===me||v.spinner===me||api.isHost);
     if(v.sub==='spin'&&(v.spinner===me||api.isHost))api.dock(`<button class="pri" id="spin">${v.spinner===me?'Flasche drehen':'Für '+esc(api.P(v.spinner)?.n||'?')+' drehen'}</button>`);

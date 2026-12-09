@@ -28,7 +28,8 @@
 .big .txt{font-size:clamp(21px,5.6vw,26px);font-weight:800;line-height:1.3;text-wrap:balance}
 .big .who{color:var(--soft);font-weight:600}
 .big .catl{position:absolute;top:14px;right:16px;font-size:13px;font-weight:700;color:var(--soft);border:1px solid var(--line);padding:2px 10px;border-radius:999px}
-.big.flip{animation:flip .55s ease-out}@keyframes flip{from{transform:rotateY(80deg) scale(.9);opacity:.2}to{transform:none;opacity:1}}
+.stage{perspective:1100px}.big.flip{animation:flip .8s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}@keyframes flip{0%{transform:rotateY(180deg) translateY(-30px) scale(.85);filter:brightness(.4)}50%{filter:brightness(1.3)}100%{transform:rotateX(6deg);filter:none}}
+.big{transform:rotateX(6deg);box-shadow:0 2px 0 #ffffff22,0 4px 0 #0005,0 6px 0 #0004,0 24px 44px #000a}
 @media (prefers-reduced-motion:reduce){.big.flip{animation:none}}
 .choose{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
 .choose button{min-height:130px;font-family:var(--head);font-weight:400;font-size:30px;border-radius:22px;border:0;color:#14081f}
@@ -72,7 +73,7 @@ Party({id:'wop',title:'Wahrheit oder Pflicht',sub:'Reihum wählt jeder: ehrliche
     const banner=me?(v.sub==='choose'?'Du bist dran!':v.card.kind==='w'?'Antworte ehrlich …':'Los, mach’s!'):esc(tp?tp.n:'?')+(v.sub==='choose'?' wählt …':' ist dran');
     const strip=v.order.map(id=>{const p=api.P(id)||{n:'?',c:'#888'},s=v.stats[id]||{d:0,s:0};return`<span class="pc${id===v.turn?' on':''}"><span class="dot" style="background:${esc(p.c)}"></span>${esc(p.n)}<small>✓${s.d}${v.strafe==='keine'?'':' · ✗'+s.s}</small></span>`}).join('');
     let mid='';
-    if(v.sub==='show'&&v.card)mid=`<div class="big ${v.card.kind}${fresh?' flip':''}"><span class="catl">${esc(CN[v.card.cat]||'')}</span><div class="kind">${v.card.kind==='w'?'Wahrheit':'Pflicht'}</div><div class="txt">${esc(v.card.text)}</div><div class="who">für ${esc(tp?tp.n:'?')}</div></div>`;
+    if(v.sub==='show'&&v.card)mid=`<div class="stage"><div class="big ${v.card.kind}${fresh?' flip':''}"><span class="catl">${esc(CN[v.card.cat]||'')}</span><div class="kind">${v.card.kind==='w'?'Wahrheit':'Pflicht'}</div><div class="txt">${esc(v.card.text)}</div><div class="who">für ${esc(tp?tp.n:'?')}</div></div></div>`;
     else if(me)mid=`<div class="choose"><button class="cw" data-k="w">Wahrheit</button><button class="cp" data-k="p">Pflicht</button><button class="cr" data-k="r">Zufall</button></div>`;
     else mid=`<div class="big"><div class="kind" style="color:var(--soft)">?</div><div class="txt">${esc(tp?tp.n:'?')} entscheidet gerade: Wahrheit oder Pflicht?</div></div>`;
     el.innerHTML=`<div class="banner ${me?'me':''}">${banner}</div><p class="log">${esc(v.log)}</p><div class="strip">${strip}</div>${mid}`;
@@ -80,7 +81,7 @@ Party({id:'wop',title:'Wahrheit oder Pflicht',sub:'Reihum wählt jeder: ehrliche
     if(v.sub==='show'&&(me||host))api.dock(`<button id="skip">Kneifen</button>${v.reroll?'':'<button id="rr">Tauschen</button>'}<button class="pri" id="done">Erledigt</button>`);
     else if(v.sub==='choose'&&host&&!me)api.dock(`<button id="force">Für ${esc(tp?tp.n:'?')} zufällig wählen</button>`);else api.dock('');
     const q=s=>document.querySelector(s);
-    if(q('#done'))q('#done').onclick=()=>{sfx('good');api.act({t:'done'})};if(q('#skip'))q('#skip').onclick=()=>{sfx('bad');api.act({t:'skip'})};
+    if(q('#done'))q('#done').onclick=()=>{sfx('good');FX.burst({n:110});api.act({t:'done'})};if(q('#skip'))q('#skip').onclick=()=>{sfx('bad');api.act({t:'skip'})};
     if(q('#rr'))q('#rr').onclick=()=>api.act({t:'reroll'});if(q('#force'))q('#force').onclick=()=>api.act({t:'pick',k:'r'});
   }});
 }
