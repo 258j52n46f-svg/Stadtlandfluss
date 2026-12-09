@@ -1,0 +1,97 @@
+# AGENTS.md – Spieleabend
+
+Multiplayer-Browserspiele für Freunde. Jeder spielt auf seinem eigenen Handy: einer erstellt ein Spiel und bekommt einen 4-stelligen Code, die anderen treten mit dem Code bei. Kein Login, kein Server.
+
+- **Live:** https://258j52n46f-svg.github.io/Stadtlandfluss/ (GitHub Pages, Branch `main`, Ordner `/`)
+- **Achtung:** Der Repo-Name hat ein großes S – in URLs immer `/Stadtlandfluss/`.
+- **Deploy:** Push auf `main` → GitHub Pages baut automatisch (ca. 1 Minute). Kein Build-Schritt.
+- **Sprache der Oberfläche:** Deutsch. Zielgerät: Handy (Hochformat, ab 360 px Breite).
+
+## Struktur
+
+```
+index.html            Menü / Startseite mit allen Spielen (Kacheln)
+lib/party.js          Gemeinsame Multiplayer-Basis (Start, Lobby, Host-Logik, PeerJS, Sounds)
+lib/party.css         Gemeinsames Grund-Styling (Variablen setzt jede Spielseite selbst)
+lib/prompts.js        Fragen/Aufgaben-Pool: Wahrheit oder Pflicht, Wer würde eher, Imposter-Wörter
+farbwechsel/          Kartenspiel nach UNO-Regeln          (nutzt lib/party.js)
+hellseher/            Stich-Ansage-Spiel nach Wizard-Regeln (nutzt lib/party.js)
+hellseher/cards.js    Illustrierte Kartenbilder als SVG (eigene Zeichnungen)
+wop/                  Wahrheit oder Pflicht                (nutzt lib/party.js)
+flasche/              Flaschendrehen                       (nutzt lib/party.js)
+wer-wuerde-eher/      Wer würde eher?                      (nutzt lib/party.js)
+imposter/             Imposter / Wortspion                 (nutzt lib/party.js)
+stadtlandfluss/       Stadt Land Fluss   (ALT: eigene Netzwerk-Logik, „presence“-Stil, lädt party.js nur für sfx)
+schiffe/              Schiffe versenken  (ALT: eigene Netzwerk-Logik, lädt party.js nur für sfx)
+tools/fakepeer.js     PeerJS-Ersatz für Tests (BroadcastChannel zwischen Tabs)
+tools/smoke_test.py   Automatischer Mehrspieler-Test mit Playwright
+```
+
+Jede Spielseite ist **eine** `index.html` mit Inline-CSS und Inline-JS. Keine Frameworks, kein npm, kein Bundler. Externe Skripte nur: PeerJS von unpkg (`peerjs@1.5.4`) und Google Fonts.
+
+## Netzwerk-Architektur
+
+- **PeerJS (WebRTC)** über den kostenlosen öffentlichen PeerJS-Server. Der Host registriert die Peer-ID `lxparty-<spiel-id>-<code>` (bei den alten Spielen eigene Präfixe), Gäste verbinden sich direkt zum Host.
+- **Host ist die einzige Autorität.** Der Host hält den vollständigen Spielzustand `G`. Gäste schicken nur Aktionen; der Host prüft sie, ändert `G` und schickt jedem Spieler **seine eigene Sicht** (`view(G, id)`). Verdeckte Infos (Handkarten anderer, Imposter-Rolle, Schiffspositionen) dürfen nie in der Sicht eines anderen Spielers landen.
+- Verlässt der Host die Seite, endet das Spiel für alle. Es gibt keine Wiederherstellung.
+- Ohne TURN-Server kann die Verbindung über mobile Netze manchmal scheitern; im selben WLAN ist es stabil.
+
+### lib/party.js – so baut man ein neues Spiel
+
+```js
+Party({
+  id: 'meinspiel',              // eindeutig, wird Teil der Peer-ID und der localStorage-Keys
+  title: 'Mein Spiel', sub: 'Kurzbeschreibung', rules: '<p>HTML-Regeln</p>',
+  min: 2, max: 6,
+  lateJoin: false,              // true = Beitritt auch während des Spiels (dann onJoin implementieren)
+  options: [                    // Host-Einstellungen in der Lobby
+    {k:'len', label:'Spiellänge', def:'kurz', choices:[['kurz','Kurz'],['lang','Lang']]},
+    {k:'cats', label:'Kategorien', multi:true, def:['a'], choices:[['a','A'],['b','B']]},
+  ],
+  start(G, ctx) {},             // G.players, G.opts sind gesetzt; Spielzustand in G anlegen
+  act(G, from, a, ctx) {},      // Aktion a von Spieler-ID `from`; String zurückgeben = Fehlermeldung an den Spieler
+  view(G, id) { return {} },    // was Spieler `id` sehen darf (wird per JSON verschickt)
+  render(v, el, api) {},        // Sicht v in el zeichnen; api.act({...}), api.me, api.isHost, api.P(id), api.dock(html), api.toLobby()
+  onLeave(G, id, ctx) {}, onJoin(G, id, ctx) {},
+});
+```
+
+- `ctx.later(fn, ms)` – verzögerte Host-Änderung (z. B. Stich 2 s anzeigen), danach wird automatisch neu verteilt.
+- `G.ph` ist `'lobby' | 'play' | 'over'`. Das Spiel setzt `G.ph='over'` am Ende; der Host kehrt mit `api.toLobby()` zurück.
+- Interne Aktionen beginnen mit `_` (`_start`, `_opt`, `_lobby`) und gehören dem Framework.
+- `render` zeichnet bei jedem Update **komplett neu**. Animationen und Sounds nur auslösen, wenn sich etwas wirklich geändert hat (z. B. per gemerkter ID in `window._k`), sonst flackert es.
+- Globale Helfer: `esc()`, `toast()`, `shuffle()`, `sfx(name)` mit `click, card, turn, good, bad, win, boom, splash, spin, pop, reveal`.
+
+## Regeln für Änderungen
+
+1. **Sicherheit:** Alles, was von anderen Spielern kommt (Namen, Antworten, Daten), ist Text. Immer mit `esc()` einsetzen, nie roh in `innerHTML`.
+2. **Host-Validierung:** Jede Aktion in `act()` prüfen: Ist der Spieler dran, ist der Zug erlaubt, existiert die Karte? Nie dem Client vertrauen.
+3. **Mobil zuerst:** Buttons mindestens 44 px hoch, Eingaben 16 px+, nichts darf breiter als 360 px werden. Aktionen gehören in die untere Leiste (`api.dock`).
+4. **Marken:** Keine geschützten Namen, Logos oder Originalgrafiken (UNO, Wizard, Star Wars usw.). Die Regeln dürfen gleich sein, Name und Design bleiben eigen.
+5. **Spicy-Inhalte** in `lib/prompts.js` bleiben flirtend, aber nicht explizit, und immer freiwillig („Kneifen“ ist immer möglich).
+6. Menü-Kachel in `index.html` ergänzen, wenn ein neues Spiel dazukommt (Ordner + `href` + kleine Illustration + Spieleranzahl).
+7. Pfade relativ halten (`../lib/party.js`), damit es unter `/Stadtlandfluss/` funktioniert.
+
+## Testen
+
+```bash
+pip install playwright && playwright install chromium
+python3 tools/smoke_test.py farbwechsel 4 1500     # Spielordner, Spieleranzahl, Iterationen
+python3 tools/smoke_test.py hellseher 3 3000
+python3 tools/smoke_test.py wop 4 80
+```
+
+Das Skript startet einen lokalen Server, ersetzt PeerJS durch `tools/fakepeer.js`, öffnet mehrere Tabs, tritt dem Spiel bei und klickt zufällige gültige Aktionen. Ausgabe: ob das Spiel zu Ende kam und alle JavaScript-Fehler (`ERRORS: []` = gut). Screenshots landen in `/tmp/smoke_<spiel>_*.png`. Für neue Spiele die Klick-Selektoren oben im Skript (`SEL`) ergänzen.
+
+Schnelle Syntaxprüfung einer Seite:
+```bash
+sed -n '/<script>/,/<\/script>/p' farbwechsel/index.html | sed '1d;$d' > /tmp/x.js && node --check /tmp/x.js
+```
+
+## Bekannte Baustellen / Ideen
+
+- Stadt Land Fluss und Schiffe versenken auf `lib/party.js` umziehen (einheitlicher Code, Ton-Schalter, Wiederbeitritt).
+- Wiederbeitritt nach Verbindungsabbruch (Spieler-ID in localStorage merken und Zustand neu zuordnen).
+- Host-Wechsel, wenn der Host die Seite schließt.
+- Eigener TURN-Server oder Fallback für mobile Netze.
+- Mehr Inhalte in `lib/prompts.js`; weitere Spiele (z. B. Activity/Pantomime, Quiz, Werwolf).
