@@ -67,6 +67,7 @@ Party({
 - `render` zeichnet bei jedem Update **komplett neu**. Animationen und Sounds nur auslösen, wenn sich etwas wirklich geändert hat (z. B. per gemerkter ID in `window._k`), sonst flackert es.
 - Globale Helfer: `esc()`, `toast()`, `shuffle()`, `sfx(name)` mit `click, card, turn, good, bad, win, boom, splash, spin, pop, reveal`.
 - Effekte (`window.FX`): `FX.hand(box, [{id,html,ok}], onPlay, {dim,hint,why})` zeichnet die 3D-Kartenhand als Fächer (1. Tippen hebt an, 2. Tippen spielt aus, Karte fliegt auf den Tisch); `FX.land(el, key, from, cardId)` lässt eine Tischkarte einfliegen; `FX.resetHand(true)` vor einer neuen Runde (Austeil-Animation); `FX.confetti()`, `FX.burst({n,x,y,spark,colors})`, `FX.shake(el)`. Klasse `table3d` kippt einen Tischbereich perspektivisch.
+- 3D-Spieltisch: `<div class="scene"><div class="felt">…</div>${FX.seats(others)}</div>` – `others` im Uhrzeigersinn ab links `[{id,n,c,count,on,out,tag}]`, Sitze tragen `data-seat`. `FX.fly(html, fromRect, toRect, {d,delay,r0,r1,fade1})` lässt eine Karte als Overlay fliegen (z. B. vom Sitz auf den Stapel); `FX.takeFly()` liefert die Startposition der zuletzt aus der Hand gespielten Karte. Farben des Tisches über `--felt1 --felt2 --rim --rim2 --back`.
 
 Bots: Spieler mit `bot:true` und ID `bot-…`. Der Host fragt nach jedem Update `cfg.bot(G,id)` und führt die Aktion verzögert über dieselbe `act()`-Validierung aus. Bots gibt es in Farbwechsel, Hellseher, Schätzfragen und (eigene Logik) Schiffe versenken.
 

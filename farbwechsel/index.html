@@ -45,6 +45,13 @@ button.uc.can{transform:translateY(-8px);box-shadow:0 8px 16px #000a,0 0 0 3px v
 .fan .uc{--w:var(--cw)}
 .picker{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.picker button{min-height:70px;border:3px solid #fff;color:#fff;font-size:18px}
 .dir{font-size:22px;color:var(--soft)}
+.felt .uc{--w:clamp(58px,15vw,74px)}
+.deckbtn{position:relative;background:none;border:0;padding:0;min-height:0;width:calc(clamp(58px,15vw,74px) + 6px);height:calc(clamp(58px,15vw,74px)*1.5 + 6px);transform-style:preserve-3d}
+.deckbtn .uc{position:absolute;left:0;top:0}.deckbtn .d2{transform:translate(3px,3px)}.deckbtn .d3{transform:translate(6px,6px)}
+.deckbtn:not(:disabled) #decktop{box-shadow:0 0 0 3px var(--acc),0 0 22px var(--acc),0 3px 8px #0007;animation:bob 1.2s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-6px)}}
+.disc{position:relative;width:clamp(58px,15vw,74px);height:calc(clamp(58px,15vw,74px)*1.5)}.disc .dc{position:absolute;inset:0}
+@media (prefers-reduced-motion:reduce){.deckbtn #decktop{animation:none!important}}
 .uno{background:#ffd166;border-color:#ffd166;color:#2a1a00;font-family:var(--head);font-weight:400;font-size:20px}
 .catch{display:block;width:100%;margin:6px 0;background:var(--acc);border-color:var(--acc);color:#fff;animation:pulse 1s infinite alternate}
 @keyframes pulse{to{box-shadow:0 0 0 6px #ff4d6d44}}@media (prefers-reduced-motion:reduce){.catch{animation:none}}
@@ -119,13 +126,13 @@ Party({id:'farbwechsel',title:'Farbwechsel',sub:'Das Ablegespiel nach den Origin
         else{drawN(G,from,6);G.log=nm(G,from)+' zweifelt an – zu Unrecht! '+nm(G,from)+' zieht 6 und setzt aus.';G.sub='play';G.pend4=null;adv(G,1)}return}
       return}
     if(G.sub==='stack'){if(a.t==='take'){const n=G.stack;G.stack=0;drawN(G,from,n);G.sub='play';G.log=nm(G,from)+' zieht '+n+' Karten und setzt aus.';adv(G,1);return}
-      if(a.t==='play'){const c=hand.find(c=>c.id===a.id);if(!c||c.v!=='+2')return'Du kannst nur eine Zieh zwei drauflegen';hand.splice(hand.indexOf(c),1);G.discard.push(c);G.color=c.c;G.sub='play';G.stack-=0;
+      if(a.t==='play'){const c=hand.find(c=>c.id===a.id);if(!c||c.v!=='+2')return'Du kannst nur eine Zieh zwei drauflegen';hand.splice(hand.indexOf(c),1);G.discard.push(c);G.lastBy=from;G.color=c.c;G.sub='play';G.stack-=0;
         const log=nm(G,from)+' legt noch eine Zieh zwei drauf';if(hand.length===1&&!G.unoSaid[from])G.unoVuln=from;if(!hand.length){adv(G,1);drawN(G,cur(G),G.stack+2);G.stack=0;G.log=log+' – und ist fertig!';endRound(G,from);return}
         G.stack+=2;adv(G,1);G.sub='stack';G.log=log+'. '+nm(G,cur(G))+' muss jetzt '+G.stack+' ziehen – oder weiter stapeln.';return}return}
     if(G.sub!=='play')return;
     if(a.t==='play'){const c=hand.find(c=>c.id===a.id);if(!c)return;if(G.drawn&&G.drawn.id!==c.id)return'Du kannst nur die gezogene Karte spielen';
       if(!playable(G,c))return'Die Karte passt nicht';if(c.c==='w'&&!COL.includes(a.color))return'Bitte eine Farbe wählen';
-      const prev=G.color;hand.splice(hand.indexOf(c),1);G.discard.push(c);G.color=c.c==='w'?a.color:c.c;G.drawn=null;
+      const prev=G.color;hand.splice(hand.indexOf(c),1);G.discard.push(c);G.lastBy=from;G.color=c.c==='w'?a.color:c.c;G.drawn=null;
       if(c.v==='+4')G.pend4={from,guilty:hand.some(h=>h.c===prev),prev};
       afterPlay(G,from,c,nm(G,from)+' legt '+label(c)+(c.c==='w'?' → '+CN[a.color]:''));return}
     if(a.t==='draw'){if(G.drawn)return'Du hast schon gezogen';drawN(G,from,1);const c=hand[hand.length-1];
@@ -148,7 +155,7 @@ Party({id:'farbwechsel',title:'Farbwechsel',sub:'Das Ablegespiel nach den Origin
     const c=pl.sort((a,b)=>score(b)-score(a))[0];return c.c==='w'?{t:'play',id:c.id,color:bestCol()}:{t:'play',id:c.id}},
   onLeave(G,id){if(G.ph!=='play')return;const act=active(G);if(act.length<2){G.ph='over';G.winner=act[0]||'';G.log='Alle anderen sind weg.';return}
     if(cur(G)===id&&G.sub!=='roundEnd'){G.drawn=null;if(G.sub!=='color0'){G.sub='play';G.stack=0;G.pend4=null}adv(G,1)}if(G.unoVuln===id)G.unoVuln=''},
-  view(G,id){return{ph:G.ph,sub:G.sub,me:id,hand:(G.hands[id]||[]).slice(),top:top(G),color:G.color,turn:cur(G),dir:G.dir,deck:G.deck.length,round:G.round,dealer:G.order[G.dealer],
+  view(G,id){return{ph:G.ph,sub:G.sub,me:id,hand:(G.hands[id]||[]).slice(),top:top(G),disc:G.discard.slice(-4),lastBy:G.lastBy||'',color:G.color,turn:cur(G),dir:G.dir,deck:G.deck.length,round:G.round,dealer:G.order[G.dealer],
     counts:G.order.map(pid=>({id:pid,n:(G.hands[pid]||[]).length,left:isLeft(G,pid),uno:!!G.unoSaid[pid]})),drawn:cur(G)===id?G.drawn:null,log:G.log,winner:G.winner,
     unoVuln:G.unoVuln,unoSaid:!!G.unoSaid[id],stack:G.stack,pendFrom:G.pend4?G.pend4.from:'',score:G.score,goal:+G.opts.goal,roundRes:G.roundRes}},
   render(v,el,api){
@@ -161,22 +168,32 @@ Party({id:'farbwechsel',title:'Farbwechsel',sub:'Das Ablegespiel nach den Origin
     else if(v.sub==='roundEnd')banner=nmv(v.roundRes.w)+' gewinnt Runde '+v.round;
     else if(myTurn){banner=v.sub==='challenge'?'Zieh vier! Annehmen oder anzweifeln?':v.sub==='stack'?v.stack+' Karten – ziehen oder stapeln?':v.sub==='color0'?'Wähle die Startfarbe':v.drawn?'Gezogene Karte passt – ausspielen?':'Du bist dran!';cls='me'}
     else banner=esc(tp?tp.n:'?')+' ist dran …';
-    const others=v.counts.filter(c=>c.id!==api.me);const mine=v.counts.find(c=>c.id===api.me);
+    const mi=v.counts.findIndex(c=>c.id===api.me),others=[...v.counts.slice(mi+1),...v.counts.slice(0,Math.max(0,mi))];const mine=v.counts.find(c=>c.id===api.me);
     const scoreTbl=v.goal>1?`<div class="card"><h2>Punkte <span class="you">Ziel ${v.goal} · Runde ${v.round}</span></h2><table>${v.counts.slice().sort((a,b)=>(v.score[b.id]||0)-(v.score[a.id]||0)).map(c=>`<tr><td>${nmv(c.id)}${c.id===api.me?' (du)':''}${c.id===v.dealer?' <span class="you">· Geber</span>':''}</td>${v.roundRes&&v.sub==='roundEnd'?`<td class="n you">${c.id===v.roundRes.w?'+'+v.roundRes.pts:(v.roundRes.res[c.id]??0)+' auf der Hand'}</td>`:''}<td class="n"><b>${v.score[c.id]||0}</b></td></tr>`).join('')}</table></div>`:'';
     el.innerHTML=`<div class="banner ${cls}">${banner}</div><p class="log">${esc(v.log)}</p>
-    <div class="opps">${others.map(c=>{const p=api.P(c.id)||{n:'?',c:'#888'};return`<span class="opp${c.id===v.turn&&v.ph==='play'&&v.sub!=='roundEnd'?' turn':''}${c.left?' left':''}"><span class="dot" style="background:${esc(p.c)}"></span>${esc(p.n)} <small>${c.n} ${c.n===1?'Karte':'Karten'}</small>${c.n===1&&!c.left?`<span class="one">${c.uno?'Letzte!':'!'}</span>`:''}</span>`}).join('')}
-      <span class="dir" title="Spielrichtung">${v.dir>0?'↻':'↺'}</span></div>
-    <div class="table table3d">
-      <button class="pile" id="pile" ${myTurn&&v.sub==='play'&&!v.drawn?'':'disabled'} aria-label="Karte ziehen"><div class="uc back"><span class="big">FW</span></div>${v.deck} Karten</button>
-      <div class="pile">${cardHTML(v.top)}<span class="colorring"><i style="background:var(--c${esc(v.color)})"></i>${esc(CN[v.color]||'')}</span></div>
+    <div class="scene" style="--felt1:#4a2f86;--felt2:#1d1240;--rim:#6b3d1c;--rim2:#3d200b;--back:repeating-linear-gradient(45deg,#3a2b6b 0 4px,#2a1f4d 4px 8px)">
+      <div class="felt"><div class="dirring ${v.dir>0?'':'ccw'}"></div>
+        <div class="mid" style="display:flex;gap:26px;align-items:center">
+          <button class="pile deckbtn" id="pile" ${myTurn&&v.sub==='play'&&!v.drawn?'':'disabled'} aria-label="Karte ziehen"><div class="uc back d3"></div><div class="uc back d2"></div><div class="uc back" id="decktop"><span class="big">FW</span></div></button>
+          <div class="disc" id="disc">${v.disc.map((c,i)=>`<div class="dc" style="transform:translate(${((c.id*13)%9)-4}px,${((c.id*7)%9)-4}px) rotate(${((c.id*37)%34)-17}deg)">${cardHTML(c)}</div>`).join('')}</div>
+        </div>
+      </div>
+      ${FX.seats(others.map(c=>{const p=api.P(c.id)||{n:'?',c:'#888'};return{id:c.id,n:p.n,c:p.c,count:c.n,on:c.id===v.turn&&v.ph==='play'&&v.sub!=='roundEnd',out:c.left,tag:c.n===1&&!c.left?(c.uno?'Letzte!':'!'):''}}))}
+      <div class="colorchip" style="--cc:var(--c${esc(v.color)})"><i></i>${esc(CN[v.color]||'')} · ${v.deck} im Stapel</div>
     </div>
     ${v.unoVuln&&v.unoVuln!==api.me?`<button class="catch" id="catch">${nmv(v.unoVuln)} hat nicht „Letzte Karte!“ gerufen – erwischt!</button>`:''}
     <div id="myhand"></div><p class="handhint"></p>
     <p class="status" style="text-align:center">${hand.length} ${hand.length===1?'Karte':'Karten'} auf der Hand${v.unoSaid&&hand.length<=2?' · „Letzte Karte!“ gerufen':''}</p>${scoreTbl}`;
     if(window._rd!==v.round){window._rd=v.round;FX.resetHand(true)}
     FX.hand(el.querySelector('#myhand'),hand.map(c=>({id:c.id,ok:can(c),html:cardHTML(c,`data-id="${c.id}"`)})),id=>{const c=hand.find(c=>c.id===id);if(!c)return;
-      if(c.c==='w')pickColor(col=>api.act({t:'play',id:c.id,color:col}));else api.act({t:'play',id:c.id})},{dim:myTurn,hint:myTurn&&v.sub!=='challenge'?'Karte antippen zum Anheben':'',why:myTurn?'Diese Karte passt gerade nicht':''});
-    const topEl=el.querySelectorAll('.table .pile')[1];if(topEl)FX.land(topEl.querySelector('.uc'),'f'+v.round+'-'+v.top.id,'top',v.top.id);
+      if(c.c==='w')pickColor(col=>api.act({t:'play',id:c.id,color:col}));else api.act({t:'play',id:c.id})},{dim:myTurn,from:el.querySelector('#decktop')?.getBoundingClientRect(),hint:myTurn&&v.sub!=='challenge'?'Karte antippen zum Anheben':'',why:myTurn?'Diese Karte passt gerade nicht':''});
+    {const prev=window._st,cnt=Object.fromEntries(v.counts.map(c=>[c.id,c.n]));window._st={top:v.top.id,round:v.round,cnt};
+     const deckR=el.querySelector('#decktop')?.getBoundingClientRect(),seatR=id=>el.querySelector(`[data-seat="${CSS.escape(id)}"] .minifan`)?.getBoundingClientRect();
+     if(prev&&prev.round===v.round){
+       if(prev.top!==v.top.id){const tEl=el.querySelector('#disc .dc:last-child');const f=FX.takeFly();const from=v.lastBy===api.me&&f?f.rect:seatR(v.lastBy);
+         if(tEl&&from){tEl.style.visibility='hidden';sfx('card');FX.fly(cardHTML(v.top),from,tEl.getBoundingClientRect(),{d:620}).then(()=>{tEl.style.visibility='';tEl.animate([{transform:tEl.style.transform+' scale(1.08)'},{transform:tEl.style.transform}],{duration:200})})}}
+       let dl=0;for(const id in cnt){if(id===api.me)continue;const d=cnt[id]-(prev.cnt[id]??cnt[id]);if(d>0&&deckR){const to=seatR(id);for(let k=0;k<Math.min(d,6);k++){FX.fly('<div class="uc back"></div>',deckR,to,{delay:dl,d:520,r0:0,r1:(Math.random()*30-15)});dl+=110}}}
+       if(dl)setTimeout(()=>sfx('card'),120)}}
     const wk=v.ph+v.sub+v.round;if(window._wk!==wk){window._wk=wk;if(v.ph==='over'&&v.winner===api.me)FX.confetti();else if(v.sub==='roundEnd'&&v.roundRes&&v.roundRes.w===api.me)FX.burst({n:120})}
     const mc=(v.counts.find(c=>c.id===api.me)||{}).n;if(window._mc!==undefined&&mc>=window._mc+2&&v.ph==='play')FX.shake(el.querySelector('#myhand'));window._mc=mc;
     const pile=el.querySelector('#pile');if(pile)pile.onclick=()=>api.act({t:'draw'});

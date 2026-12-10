@@ -64,3 +64,32 @@ button{transition:transform .12s,filter .15s}button:active:not(:disabled){transf
 button.pri{box-shadow:0 3px 0 #0004,0 8px 18px #0003}
 h1{text-shadow:0 3px 0 #0004}
 @media (prefers-reduced-motion:reduce){.pin{animation:none}}
+
+/* ---------- 3D-Spieltisch ---------- */
+.scene{position:relative;height:clamp(320px,88vw,410px);perspective:1000px;margin:6px -8px 0}
+.felt{position:absolute;left:4%;right:4%;top:26%;bottom:4%;border-radius:50%;transform:rotateX(46deg);transform-style:preserve-3d;transform-origin:50% 62%;
+  background:radial-gradient(ellipse at 50% 38%,var(--felt1,#3b2a72),var(--felt2,#1a1236) 72%);border:13px solid var(--rim,#5a3418);
+  box-shadow:inset 0 0 50px #000a,inset 0 0 0 2px #ffffff1c,0 3px 0 var(--rim2,#3a210e),0 8px 0 var(--rim2,#3a210e),0 50px 50px -14px #000d}
+.felt::before{content:"";position:absolute;inset:12%;border-radius:50%;border:2px dashed #ffffff18;pointer-events:none}
+.felt::after{content:"";position:absolute;inset:-13px;border-radius:50%;box-shadow:inset 0 4px 0 #ffffff30,inset 0 -2px 0 #0006;pointer-events:none}
+.felt .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);transform-style:preserve-3d}
+.seat2{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;z-index:3;transition:opacity .3s}
+.seat2 .nm{position:relative;display:flex;align-items:center;gap:5px;background:#000b;border:1px solid #ffffff26;border-radius:999px;padding:3px 8px 3px 3px;font-weight:700;font-size:12.5px;white-space:nowrap;max-width:128px;overflow:hidden;text-overflow:ellipsis}
+.seat2 .nm small{color:var(--soft);font-weight:600}
+.seat2 .ava{width:26px;height:26px;font-size:13px;box-shadow:none}
+.seat2.on .nm{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc),0 0 22px var(--acc)}
+.seat2.on::before{content:"";position:absolute;left:50%;top:50%;width:150px;height:110px;margin:-55px 0 0 -75px;border-radius:50%;background:radial-gradient(closest-side,var(--acc),transparent);opacity:.25;z-index:-1;animation:pulse2 1.3s ease-in-out infinite alternate}
+@keyframes pulse2{to{opacity:.5;transform:scale(1.12)}}
+.seat2.out{opacity:.38}
+.seat2 .tag2{font-size:11px;font-weight:800;background:var(--acc);color:var(--acc-ink,#fff);border-radius:999px;padding:1px 7px;margin-left:2px}
+.minifan{position:relative;width:86px;height:40px}
+.minifan i{position:absolute;left:50%;bottom:0;width:24px;height:35px;margin-left:-12px;border-radius:4px;background:var(--back,repeating-linear-gradient(45deg,#3a2b6b 0 4px,#2a1f4d 4px 8px));border:1.5px solid #fff;box-shadow:0 2px 4px #0009;transform-origin:50% 130%}
+.flyer{position:fixed;z-index:60;pointer-events:none;will-change:transform}
+.flyer>*{width:100%!important;height:100%!important}
+.dirring{position:absolute;left:50%;top:50%;width:62%;height:62%;transform:translate(-50%,-50%);border-radius:50%;border:3px solid transparent;border-top-color:#ffffff30;border-bottom-color:#ffffff30;animation:spin 7s linear infinite;pointer-events:none}
+.dirring.ccw{animation-direction:reverse}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.seat2.on::before,.dirring{animation:none}}
+
+.colorchip{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#000b;border:1px solid #ffffff26;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;white-space:nowrap;z-index:4}
+.colorchip i{width:14px;height:14px;border-radius:50%;background:var(--cc);border:2px solid #fff;box-shadow:0 0 10px var(--cc)}
