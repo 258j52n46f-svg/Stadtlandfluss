@@ -49,13 +49,19 @@ const nm=(G,id)=>{const p=G.players.find(p=>p.id===id);return p?p.n:'?'};
 const act=G=>G.order.filter(id=>{const p=G.players.find(p=>p.id===id);return p&&!p.left});
 const cur=G=>G.order[G.turn%G.order.length];
 function nextTurn(G){for(let k=0;k<G.order.length;k++){G.turn=(G.turn+1)%G.order.length;if(act(G).includes(cur(G)))return}}
+function stripCard(G,id,other){const L=PROMPTS.strip.levels;G.strip=G.strip||{};const l=G.strip[id]||0;if(l>=L.length)return null;
+  const t=L[l].t[Math.floor(Math.random()*L[l].t.length)];return{kind:'p',cat:'strip',text:t.replaceAll('{P}',other),strip:true,lvl:l,id:Date.now()+Math.random()}}
+const stripOn=G=>G.opts.cats.includes('strip');
 function draw(G,kind){const pool=[];for(const c of G.opts.cats)for(const t of PROMPTS[kind==='w'?'truth':'dare'][c]||[])pool.push({c,t});
+  {const others=act(G).filter(id=>id!==cur(G)),o=others.length?nm(G,others[Math.floor(Math.random()*others.length)]):'jemand';
+   if(kind==='p'&&stripOn(G)){const s=stripCard(G,cur(G),o);if(s&&(!pool.length||Math.random()<PROMPTS.strip.chance))return s}
+   if(!pool.length)for(const t of PROMPTS[kind==='w'?'truth':'dare'].locker)pool.push({c:'locker',t})}
   let fresh=pool.filter(x=>!G.used.includes(kind+x.t));if(!fresh.length){G.used=G.used.filter(u=>u[0]!==kind);fresh=pool}
   const x=fresh[Math.floor(Math.random()*fresh.length)];G.used.push(kind+x.t);
   const others=act(G).filter(id=>id!==cur(G)),o=others.length?nm(G,others[Math.floor(Math.random()*others.length)]):'jemand';
   return{kind,cat:x.c,text:x.t.replaceAll('{P}',o),id:Date.now()}}
 Party({id:'wop',title:'Wahrheit oder Pflicht',sub:'Reihum wählt jeder: ehrliche Antwort oder Aufgabe. Mit Kategorien von locker bis spicy (18+). 2–8 Spieler.',min:2,max:8,lateJoin:true,
-  options:[{k:'cats',label:'Kategorien',multi:true,def:['locker','freunde','peinlich'],choices:CATS,note:'Spicy ist nur für Erwachsene. Jeder darf jederzeit kneifen – niemand muss etwas machen, das er nicht will.'},
+  options:[{k:'cats',label:'Kategorien',multi:true,def:['locker','freunde','peinlich'],choices:CATS,note:'Spicy ist nur für Erwachsene. Jeder darf jederzeit kneifen – niemand muss etwas machen, das er nicht will. Strip 18+: Bei Pflicht wird Schritt für Schritt ausgezogen (Socken → Pulli → Hose → T-Shirt → BH/Unterhemd), das Spiel merkt sich, wer wo steht. Die Unterhose bleibt immer an.'},
     {k:'strafe',label:'Wer kneift …',def:'punkt',choices:[['punkt','Strafpunkt'],['schluck','Schluck trinken'],['keine','Keine Strafe']]}],
   rules:`<p>Wer dran ist, wählt <b>Wahrheit</b> (Frage ehrlich beantworten) oder <b>Pflicht</b> (Aufgabe erledigen). Einmal pro Zug darf man die Karte tauschen. Wer kneift, bekommt die eingestellte Strafe. Dann ist der Nächste dran.</p>`,
   start(G){G.order=G.players.map(p=>p.id);G.turn=Math.floor(Math.random()*G.order.length);G.sub='choose';G.card=null;G.used=[];G.stats={};G.order.forEach(id=>G.stats[id]={d:0,s:0});G.reroll=false;G.log=nm(G,cur(G))+' fängt an.'},
@@ -63,26 +69,27 @@ Party({id:'wop',title:'Wahrheit oder Pflicht',sub:'Reihum wählt jeder: ehrliche
   onLeave(G,id){if(act(G).length<1)return;if(cur(G)===id){G.sub='choose';G.card=null;G.reroll=false;nextTurn(G)}},
   act(G,from,a){const c=cur(G);const allowed=from===c||from===G.players[0].id;if(!allowed)return'Gerade ist '+nm(G,c)+' dran';
     if(a.t==='pick'&&G.sub==='choose'){const k=a.k==='r'?(Math.random()<.5?'w':'p'):a.k;if(k!=='w'&&k!=='p')return;G.card=draw(G,k);G.sub='show';G.reroll=false;G.log=nm(G,c)+' wählt '+(k==='w'?'Wahrheit':'Pflicht')+(a.k==='r'?' (Zufall)':'')+'.';return}
+    if(a.t==='notworn'&&G.sub==='show'&&G.card&&G.card.strip){G.strip=G.strip||{};G.strip[c]=(G.card.lvl||0)+1;const others=act(G).filter(id=>id!==c);G.card=stripCard(G,c,others.length?nm(G,others[0]):'jemand')||draw(G,'p');G.log=nm(G,c)+' hat das nicht an – nächstes Teil.';return}
     if(a.t==='reroll'&&G.sub==='show'){if(G.reroll)return'Nur einmal tauschen pro Zug';G.card=draw(G,G.card.kind);G.reroll=true;G.log=nm(G,c)+' tauscht die Karte.';return}
-    if((a.t==='done'||a.t==='skip')&&G.sub==='show'){G.stats[c]=G.stats[c]||{d:0,s:0};if(a.t==='done'){G.stats[c].d++;G.log=nm(G,c)+' hat es gemacht! 👏'}else{G.stats[c].s++;G.log=nm(G,c)+' '+STRAFE[G.opts.strafe]+'.'}
+    if((a.t==='done'||a.t==='skip')&&G.sub==='show'){G.stats[c]=G.stats[c]||{d:0,s:0};if(a.t==='done'){G.stats[c].d++;G.log=nm(G,c)+' hat es gemacht! 👏';if(G.card&&G.card.strip){G.strip=G.strip||{};G.strip[c]=(G.card.lvl||0)+1}}else{G.stats[c].s++;G.log=nm(G,c)+' '+STRAFE[G.opts.strafe]+'.'}
       G.sub='choose';G.card=null;nextTurn(G);return}},
-  view(G){return{sub:G.sub,turn:cur(G),card:G.card,stats:G.stats,order:act(G),reroll:G.reroll,log:G.log,strafe:G.opts.strafe}},
+  view(G){return{sub:G.sub,turn:cur(G),card:G.card,stats:G.stats,order:act(G),reroll:G.reroll,log:G.log,strafe:G.opts.strafe,strip:stripOn(G)?(G.strip||{}):null,nl:PROMPTS.strip.levels.length}},
   render(v,el,api){const me=v.turn===api.me,tp=api.P(v.turn),host=api.isHost;
     const fresh=v.card&&v.card.id!==window._lastCard;if(fresh){window._lastCard=v.card.id;sfx('reveal')}
     if(v.turn!==window._lastTurn){window._lastTurn=v.turn;if(me)sfx('turn')}
     const banner=me?(v.sub==='choose'?'Du bist dran!':v.card.kind==='w'?'Antworte ehrlich …':'Los, mach’s!'):esc(tp?tp.n:'?')+(v.sub==='choose'?' wählt …':' ist dran');
-    const strip=v.order.map(id=>{const p=api.P(id)||{n:'?',c:'#888'},s=v.stats[id]||{d:0,s:0};return`<span class="pc${id===v.turn?' on':''}"><span class="dot" style="background:${esc(p.c)}"></span>${esc(p.n)}<small>✓${s.d}${v.strafe==='keine'?'':' · ✗'+s.s}</small></span>`}).join('');
+    const strip=v.order.map(id=>{const p=api.P(id)||{n:'?',c:'#888'},s=v.stats[id]||{d:0,s:0};return`<span class="pc${id===v.turn?' on':''}"><span class="dot" style="background:${esc(p.c)}"></span>${esc(p.n)}<small>${v.strip?'👕'+(v.nl-(v.strip[id]||0))+' · ':''}✓${s.d}${v.strafe==='keine'?'':' · ✗'+s.s}</small></span>`}).join('');
     let mid='';
     if(v.sub==='show'&&v.card)mid=`<div class="stage"><div class="big ${v.card.kind}${fresh?' flip':''}"><span class="catl">${esc(CN[v.card.cat]||'')}</span><div class="kind">${v.card.kind==='w'?'Wahrheit':'Pflicht'}</div><div class="txt">${esc(v.card.text)}</div><div class="who">für ${esc(tp?tp.n:'?')}</div></div></div>`;
     else if(me)mid=`<div class="choose"><button class="cw" data-k="w">Wahrheit</button><button class="cp" data-k="p">Pflicht</button><button class="cr" data-k="r">Zufall</button></div>`;
     else mid=`<div class="big"><div class="kind" style="color:var(--soft)">?</div><div class="txt">${esc(tp?tp.n:'?')} entscheidet gerade: Wahrheit oder Pflicht?</div></div>`;
     el.innerHTML=`<div class="banner ${me?'me':''}">${banner}</div><p class="log">${esc(v.log)}</p><div class="strip">${strip}</div>${mid}`;
     el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{sfx('click');api.act({t:'pick',k:b.dataset.k})});
-    if(v.sub==='show'&&(me||host))api.dock(`<button id="skip">Kneifen</button>${v.reroll?'':'<button id="rr">Tauschen</button>'}<button class="pri" id="done">Erledigt</button>`);
+    if(v.sub==='show'&&(me||host))api.dock(`<button id="skip">Kneifen</button>${v.card&&v.card.strip?'<button id="nw">Hab ich nicht an</button>':v.reroll?'':'<button id="rr">Tauschen</button>'}<button class="pri" id="done">Erledigt</button>`);
     else if(v.sub==='choose'&&host&&!me)api.dock(`<button id="force">Für ${esc(tp?tp.n:'?')} zufällig wählen</button>`);else api.dock('');
     const q=s=>document.querySelector(s);
     if(q('#done'))q('#done').onclick=()=>{sfx('good');FX.burst({n:110});api.act({t:'done'})};if(q('#skip'))q('#skip').onclick=()=>{sfx('bad');api.act({t:'skip'})};
-    if(q('#rr'))q('#rr').onclick=()=>api.act({t:'reroll'});if(q('#force'))q('#force').onclick=()=>api.act({t:'pick',k:'r'});
+    if(q('#rr'))q('#rr').onclick=()=>api.act({t:'reroll'});if(q('#nw'))q('#nw').onclick=()=>api.act({t:'notworn'});if(q('#force'))q('#force').onclick=()=>api.act({t:'pick',k:'r'});
   }});
 }
 </script>

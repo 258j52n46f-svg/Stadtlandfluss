@@ -43,7 +43,12 @@
 const CATS=PROMPTS.cats;
 const nm=(G,id)=>{const p=G.players.find(p=>p.id===id);return p?p.n:'?'};
 const act=G=>G.order.filter(id=>{const p=G.players.find(p=>p.id===id);return p&&!p.left});
+function stripCard(G,id,other){const L=PROMPTS.strip.levels;G.strip=G.strip||{};const l=G.strip[id]||0;if(l>=L.length)return null;
+  const t=L[l].t[Math.floor(Math.random()*L[l].t.length)];return{kind:'p',cat:'strip',text:t.replaceAll('{P}',other),strip:true,lvl:l,id:Date.now()+Math.random()}}
+const stripOn=G=>G.opts.cats.includes('strip');
 function draw(G,kind){const pool=[];for(const c of G.opts.cats)for(const t of PROMPTS[kind==='w'?'truth':'dare'][c]||[])pool.push(t);
+  if(kind==='p'&&stripOn(G)){const s=stripCard(G,G.target,nm(G,G.spinner));if(s&&(!pool.length||Math.random()<PROMPTS.strip.chance))return s}
+  if(!pool.length)pool.push(...PROMPTS[kind==='w'?'truth':'dare'].locker);
   let fresh=pool.filter(t=>!G.used.includes(kind+t));if(!fresh.length){G.used=G.used.filter(u=>u[0]!==kind);fresh=pool}
   const t=fresh[Math.floor(Math.random()*fresh.length)];G.used.push(kind+t);return{kind,text:t.replaceAll('{P}',nm(G,G.spinner)),id:Date.now()}}
 const BOTTLE=`<svg viewBox="0 0 60 200"><defs><linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#0f5a3a"/><stop offset=".35" stop-color="#3fb57f"/><stop offset=".6" stop-color="#1d7a50"/><stop offset="1" stop-color="#0b3f29"/></linearGradient></defs>
@@ -51,7 +56,7 @@ const BOTTLE=`<svg viewBox="0 0 60 200"><defs><linearGradient id="gl" x1="0" x2=
   <rect x="8" y="118" width="44" height="40" rx="4" fill="#f3e3c3"/><rect x="12" y="130" width="36" height="5" rx="2" fill="#b5523b"/><rect x="16" y="140" width="28" height="4" rx="2" fill="#8a6d47"/><path d="M14 100 Q12 140 14 182" stroke="#ffffff55" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
 let shown=null;
 Party({id:'flasche',title:'Flaschendrehen',sub:'Die Flasche entscheidet, wer dran ist – dann heißt es Wahrheit oder Pflicht. Alle sehen die Flasche gleichzeitig drehen. 3–10 Spieler.',min:2,max:10,lateJoin:true,
-  options:[{k:'cats',label:'Kategorien',multi:true,def:['locker','freunde'],choices:CATS,note:'Bei Aufgaben mit anderen Personen ist immer der Dreher gemeint. Spicy nur für Erwachsene – jeder darf jederzeit kneifen.'},
+  options:[{k:'cats',label:'Kategorien',multi:true,def:['locker','freunde'],choices:CATS,note:'Bei Aufgaben mit anderen Personen ist immer der Dreher gemeint. Spicy nur für Erwachsene – jeder darf jederzeit kneifen. Strip 18+: Bei Pflicht wird Schritt für Schritt ausgezogen (Socken → Pulli → Hose → T-Shirt → BH/Unterhemd), das Spiel merkt sich, wer wo steht. Die Unterhose bleibt immer an.'},
     {k:'mode',label:'Was passiert?',def:'wop',choices:[['wop','Getroffener wählt Wahrheit oder Pflicht'],['w','Immer Wahrheit'],['p','Immer Pflicht']]}],
   rules:`<p>Wer an der Reihe ist, dreht die Flasche. Auf wen sie zeigt, der muss eine Wahrheit beantworten oder eine Pflicht erfüllen. Danach dreht der Getroffene als Nächstes.</p>`,
   start(G){G.order=G.players.map(p=>p.id);G.spinner=G.order[Math.floor(Math.random()*G.order.length)];G.target='';G.angle=0;G.sub='spin';G.card=null;G.used=[];G.log=nm(G,G.spinner)+' dreht zuerst.'},
@@ -64,16 +69,17 @@ Party({id:'flasche',title:'Flaschendrehen',sub:'Die Flasche entscheidet, wer dra
       G.target=t;G.sub='spinning';G.seats=a2;G.log=nm(G,G.spinner)+' dreht die Flasche …';
       ctx.later(()=>{if(G.sub!=='spinning')return;G.log='Die Flasche zeigt auf '+nm(G,t)+'!';if(G.opts.mode==='wop')G.sub='choose';else{G.card=draw(G,G.opts.mode);G.sub='show'}},3600);return}
     if(a.t==='pick'&&G.sub==='choose'){if(from!==G.target&&!host)return;if(a.k!=='w'&&a.k!=='p')return;G.card=draw(G,a.k);G.sub='show';G.log=nm(G,G.target)+' wählt '+(a.k==='w'?'Wahrheit':'Pflicht')+'.';return}
-    if((a.t==='done'||a.t==='skip')&&G.sub==='show'){if(from!==G.target&&from!==G.spinner&&!host)return;G.log=nm(G,G.target)+(a.t==='done'?' hat es gemacht!':' kneift!')+' Jetzt dreht '+nm(G,G.target)+'.';
+    if(a.t==='notworn'&&G.sub==='show'&&G.card&&G.card.strip){if(from!==G.target&&!host)return;G.strip=G.strip||{};G.strip[G.target]=(G.card.lvl||0)+1;G.card=stripCard(G,G.target,nm(G,G.spinner))||draw(G,'p');G.log=nm(G,G.target)+' hat das nicht an – nächstes Teil.';return}
+    if((a.t==='done'||a.t==='skip')&&G.sub==='show'){if(from!==G.target&&from!==G.spinner&&!host)return;if(a.t==='done'&&G.card&&G.card.strip){G.strip=G.strip||{};G.strip[G.target]=(G.card.lvl||0)+1}G.log=nm(G,G.target)+(a.t==='done'?' hat es gemacht!':' kneift!')+' Jetzt dreht '+nm(G,G.target)+'.';
       G.spinner=G.target;G.target='';G.card=null;G.sub='spin';return}},
-  view(G){return{sub:G.sub,spinner:G.spinner,target:G.target,angle:G.angle,card:G.card,seats:G.sub==='spin'?act(G):(G.seats||act(G)),log:G.log}},
+  view(G){return{sub:G.sub,spinner:G.spinner,target:G.target,angle:G.angle,card:G.card,seats:G.sub==='spin'?act(G):(G.seats||act(G)),log:G.log,strip:stripOn(G)?(G.strip||{}):null,nl:PROMPTS.strip.levels.length}},
   render(v,el,api){const me=api.me,n=v.seats.length;
     let banner,cls='';
     if(v.sub==='spin'){banner=v.spinner===me?'Du drehst!':esc(api.P(v.spinner)?.n||'?')+' dreht gleich …';cls=v.spinner===me?'me':''}
     else if(v.sub==='spinning')banner='Die Flasche dreht sich …';
     else{banner=v.target===me?'Die Flasche zeigt auf dich!':'Getroffen: '+esc(api.P(v.target)?.n||'?');cls=v.target===me?'me':''}
     const seats=v.seats.map((id,i)=>{const p=api.P(id)||{n:'?'},a=(i*360/n-90)*Math.PI/180,x=50+40*Math.cos(a),y=50+40*Math.sin(a);
-      return`<span class="seat${v.sub!=='spin'&&v.sub!=='spinning'&&id===v.target?' hit':''}${id===v.spinner?' spin':''}" style="left:${x}%;top:${y}%">${esc(p.n)}${id===me?' (du)':''}</span>`}).join('');
+      return`<span class="seat${v.sub!=='spin'&&v.sub!=='spinning'&&id===v.target?' hit':''}${id===v.spinner?' spin':''}" style="left:${x}%;top:${y}%">${esc(p.n)}${id===me?' (du)':''}${v.strip?' · 👕'+(v.nl-(v.strip[id]||0)):''}</span>`}).join('');
     let below='';
     if(v.sub==='choose'&&v.target===me)below=`<div class="choose"><button class="cw" data-k="w">Wahrheit</button><button class="cp" data-k="p">Pflicht</button></div>`;
     else if(v.sub==='choose')below=`<div class="task"><div class="txt">${esc(api.P(v.target)?.n||'?')} wählt Wahrheit oder Pflicht …</div></div>`;
@@ -85,9 +91,9 @@ Party({id:'flasche',title:'Flaschendrehen',sub:'Die Flasche entscheidet, wer dra
     el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{sfx('reveal');api.act({t:'pick',k:x.dataset.k})});
     const canFin=v.sub==='show'&&(v.target===me||v.spinner===me||api.isHost);
     if(v.sub==='spin'&&(v.spinner===me||api.isHost))api.dock(`<button class="pri" id="spin">${v.spinner===me?'Flasche drehen':'Für '+esc(api.P(v.spinner)?.n||'?')+' drehen'}</button>`);
-    else if(canFin)api.dock(`<button id="skip">Kneifen</button><button class="pri" id="done">Erledigt</button>`);else api.dock('');
+    else if(canFin)api.dock(`<button id="skip">Kneifen</button>${v.card&&v.card.strip?'<button id="nw">Hab ich nicht an</button>':''}<button class="pri" id="done">Erledigt</button>`);else api.dock('');
     const q=s=>document.querySelector(s);
-    if(q('#spin'))q('#spin').onclick=()=>api.act({t:'spin'});if(q('#done'))q('#done').onclick=()=>{sfx('good');api.act({t:'done'})};if(q('#skip'))q('#skip').onclick=()=>{sfx('bad');api.act({t:'skip'})};
+    if(q('#spin'))q('#spin').onclick=()=>api.act({t:'spin'});if(q('#nw'))q('#nw').onclick=()=>api.act({t:'notworn'});if(q('#done'))q('#done').onclick=()=>{sfx('good');api.act({t:'done'})};if(q('#skip'))q('#skip').onclick=()=>{sfx('bad');api.act({t:'skip'})};
   }});
 }
 </script>
