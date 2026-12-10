@@ -29,7 +29,7 @@ try:
     for i in range(n):
         pg=ctx.new_page();pg.set_default_timeout(5000);pg.on("pageerror",lambda e,i=i:errs.append(f"p{i}: {e}"))
         pg.goto(f"http://localhost:8765/{game}/",wait_until="domcontentloaded");pg.fill("#pname",f"Spieler{i}");pages.append(pg)
-    pages[0].click("#create");pages[0].wait_for_timeout(400);code=pages[0].inner_text(".code").strip()
+    pages[0].click("#create");pages[0].wait_for_timeout(400);code=pages[0].inner_text(".tiles").replace("\n","").strip()
     for pg in pages[1:]: pg.fill("#joincode",code);pg.click("#join");pg.wait_for_timeout(250)
     for k,v in OPT: pages[0].click(f'[data-k="{k}"][data-v="{v}"]');pages[0].wait_for_timeout(150)
     if game=='wop' or game=='flasche':

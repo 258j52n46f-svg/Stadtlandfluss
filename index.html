@@ -74,12 +74,43 @@ h1 span{display:inline-block;background:linear-gradient(90deg,#ffd166,#ff4d6d,#c
 @media (prefers-reduced-motion:reduce){a.box,h1 span{animation:none}}
 .foot{color:var(--soft);font-size:14px;margin-top:24px}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;overflow-x:hidden}body{overflow-x:hidden;-webkit-tap-highlight-color:transparent}button,a,.cell{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+
+/* ---------- Premium-Look Menü ---------- */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+main{position:relative;z-index:1}
+.top{text-align:center;padding:10px 0 4px;position:relative}
+.top h1{font-size:clamp(52px,15vw,76px);margin:0;filter:drop-shadow(0 5px 0 #0006) drop-shadow(0 0 30px #c39bff55)}
+.top .sub{margin:8px auto 18px;text-align:center}
+.floaters{position:relative;height:120px;margin:0 auto 4px;max-width:340px}
+.floaters span{position:absolute;top:10px;width:58px;height:84px;border-radius:10px;border:3px solid #fff;box-shadow:0 14px 24px -6px #000c;animation:fl 3.2s ease-in-out infinite alternate}
+.floaters span:nth-child(1){left:6%;background:linear-gradient(160deg,#ff6b7d,#c3142d);transform:rotate(-18deg)}
+.floaters span:nth-child(2){left:26%;top:0;background:linear-gradient(160deg,#ffe066,#e0a200);transform:rotate(-6deg);animation-delay:.3s}
+.floaters span:nth-child(3){left:46%;top:-4px;background:linear-gradient(160deg,#7b52e0,#2a1b66);transform:rotate(4deg);animation-delay:.6s}
+.floaters span:nth-child(4){left:66%;top:2px;background:linear-gradient(160deg,#5fe0a0,#1a8a55);transform:rotate(14deg);animation-delay:.9s}
+.floaters b{position:absolute;right:2%;top:30px;width:44px;height:44px;border-radius:12px;background:linear-gradient(160deg,#fff,#d9d4f0);box-shadow:0 10px 20px -6px #000c;transform:rotate(16deg);animation:fl 2.8s ease-in-out .4s infinite alternate;
+  background-image:radial-gradient(circle,#222 0 4px,transparent 4.5px),radial-gradient(circle,#222 0 4px,transparent 4.5px),radial-gradient(circle,#222 0 4px,transparent 4.5px);background-size:100% 100%;background-position:-12px -12px,0 0,12px 12px;background-repeat:no-repeat;background-color:#fff}
+@keyframes fl{to{translate:0 -10px}}
+.chips{display:flex;gap:8px;justify-content:center;margin:0 0 8px;position:sticky;top:0;z-index:5;padding:10px 0;background:linear-gradient(var(--bg) 70%,transparent)}
+.chips a{color:var(--ink);text-decoration:none;font-weight:800;font-size:14px;padding:8px 16px;border-radius:999px;background:#ffffff12;border:1px solid #ffffff22}
+.grp{display:flex;align-items:center;gap:12px;scroll-margin-top:70px}.grp::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#ffffff30,transparent)}
+a.box{position:relative;border:1px solid #ffffff1c;background:linear-gradient(180deg,#25204d,#1a1638);box-shadow:inset 0 1px 0 #ffffff20,0 22px 40px -16px #000e;border-radius:24px}
+a.box::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,#ffffff55,transparent 40%,transparent 60%,#ffffff22);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;z-index:2}
+a.box::after{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,#ffffff18,transparent);pointer-events:none;z-index:2;transition:left .7s}
+a.box:hover::after{left:130%}
+.art{border-bottom:1px solid #ffffff14}
+.art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 60%,#0005);pointer-events:none}
+.txt h2{display:flex;align-items:center;gap:8px}
+.new{font-family:Figtree,sans-serif;font-size:11px;font-weight:900;letter-spacing:.08em;background:linear-gradient(180deg,#ffe066,#ffb020);color:#2a1a00;padding:2px 8px;border-radius:999px;box-shadow:0 2px 0 #0005}
+.tag{background:#ffffff14;border:1px solid #ffffff1f}
+.foot{text-align:center}
+@media (prefers-reduced-motion:reduce){.floaters span,.floaters b{animation:none}}
 </style></head>
 <body>
 <main>
-  <h1><span>Spieleabend</span></h1>
-  <p class="sub">11 Spiele für euren Abend. Such dir eins aus. Jeder spielt auf seinem eigenen Handy: einer erstellt das Spiel, die anderen treten mit dem Code bei. Kein Login nötig.</p>
-  <h2 class="grp">Party</h2>
+  <div class="top"><div class="floaters" aria-hidden="true"><span></span><span></span><span></span><span></span><b></b></div><h1><span>Spieleabend</span></h1>
+  <p class="sub">11 Spiele für euren Abend. Such dir eins aus. Jeder spielt auf seinem eigenen Handy: einer erstellt das Spiel, die anderen treten mit dem Code bei. Kein Login nötig.</p></div>
+  <nav class="chips"><a href="#party">Party</a><a href="#klassiker">Klassiker &amp; Karten</a></nav>
+  <h2 class="grp" id="party">Party</h2>
   <div class="grid">
     <a class="box" href="wop/">
       <div class="art wop" aria-hidden="true"><span style="left:calc(50% - 100px);background:#31d7e8;transform:rotate(-8deg)">Wahr-<br>heit</span><span style="left:calc(50% + 8px);background:#ff3d8b;color:#fff;transform:rotate(7deg)">Pflicht</span></div>
@@ -100,18 +131,18 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;overflow-x:hidden}b
     </a>
     <a class="box" href="ich-hab-noch-nie/">
       <div class="art nh" aria-hidden="true"><b>Ich hab noch nie …</b><i style="left:26%"></i><i style="left:40%"></i><i style="left:54%;background:linear-gradient(#ffffff22 0 100%)"></i><i style="left:68%"></i></div>
-      <div class="txt"><h2>Ich hab noch nie</h2><p>Geheim abstimmen, dann wird aufgedeckt, wer es schon getan hat.</p><span class="tag">2–12 · Spicy 18+ wählbar</span></div>
+      <div class="txt"><h2>Ich hab noch nie <span class="new">NEU</span></h2><p>Geheim abstimmen, dann wird aufgedeckt, wer es schon getan hat.</p><span class="tag">2–12 · Spicy 18+ wählbar</span></div>
     </a>
     <a class="box" href="activity/">
       <div class="art ac" aria-hidden="true"><div class="ring"></div><span>Pantomime</span></div>
-      <div class="txt"><h2>Activity</h2><p>Erklären, Pantomime oder Zeichnen gegen die Uhr.</p><span class="tag">3–12 · Spicy 18+ wählbar</span></div>
+      <div class="txt"><h2>Activity <span class="new">NEU</span></h2><p>Erklären, Pantomime oder Zeichnen gegen die Uhr.</p><span class="tag">3–12 · Spicy 18+ wählbar</span></div>
     </a>
     <a class="box" href="schaetzen/">
       <div class="art sz" aria-hidden="true"><b>8.849 m</b><i style="left:10%;width:80%;background:#ffffff22"></i><em style="left:30%;background:#ff4d6d"></em><em style="left:58%"></em><em style="left:72%;background:#7ec8ff"></em></div>
-      <div class="txt"><h2>Schätzfragen</h2><p>Wie hoch, wie viele, wann? Wer am nächsten dran ist, gewinnt.</p><span class="tag">2–12 · auch allein mit Bots</span></div>
+      <div class="txt"><h2>Schätzfragen <span class="new">NEU</span></h2><p>Wie hoch, wie viele, wann? Wer am nächsten dran ist, gewinnt.</p><span class="tag">2–12 · auch allein mit Bots</span></div>
     </a>
   </div>
-  <h2 class="grp">Klassiker &amp; Kartenspiele</h2>
+  <h2 class="grp" id="klassiker">Klassiker &amp; Kartenspiele</h2>
   <div class="grid">
     <a class="box" href="stadtlandfluss/">
       <div class="art slf" aria-hidden="true"><b>B</b><i style="top:30px">Berlin</i><i style="top:62px">Belgien</i><i style="top:94px">Bodensee?</i></div>
