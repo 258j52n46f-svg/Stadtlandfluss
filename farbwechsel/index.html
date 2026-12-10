@@ -15,7 +15,7 @@
    COLOUR and TYPE: deep plum table, four saturated card colours; Lilita One + Figtree
    LAYOUT: status, opponents strip, table centre, hand, actions docked */
 :root{color-scheme:dark;--bg:#1a1230;--card:#251a42;--line:#3d2e66;--ink:#f6f0ff;--soft:#b8a9dc;--acc:#ff4d6d;--head:'Lilita One',sans-serif;
---bgimg:radial-gradient(90% 55% at 50% 30%,#3a2766 0%,#1a1230 65%) fixed,#1a1230;
+--bgimg:radial-gradient(80% 50% at 50% 30%,#3b2a74 0%,#1a1230 70%) fixed,#140d28;
 --cr:#e5383b;--cy:#f4b400;--cg:#22a85a;--cb:#2f6fde;--cw:#17151c}
 .uc{--w:64px;width:var(--w);height:calc(var(--w)*1.5);border-radius:calc(var(--w)*.14);background:var(--cc);border:3px solid #fff;position:relative;flex:none;box-shadow:0 3px 8px #0007;color:#fff;font-family:var(--head);display:grid;place-items:center;padding:0;min-height:0;overflow:hidden}
 .uc.r{--cc:var(--cr)}.uc.y{--cc:var(--cy)}.uc.g{--cc:var(--cg)}.uc.b{--cc:var(--cb)}.uc.w{--cc:var(--cw)}
@@ -55,8 +55,19 @@ button.uc.can{transform:translateY(-8px);box-shadow:0 8px 16px #000a,0 0 0 3px v
 .uno{background:#ffd166;border-color:#ffd166;color:#2a1a00;font-family:var(--head);font-weight:400;font-size:20px}
 .catch{display:block;width:100%;margin:6px 0;background:var(--acc);border-color:var(--acc);color:#fff;animation:pulse 1s infinite alternate}
 @keyframes pulse{to{box-shadow:0 0 0 6px #ff4d6d44}}@media (prefers-reduced-motion:reduce){.catch{animation:none}}
+.bgfx{background:repeating-linear-gradient(35deg,#ffffff06 0 2px,transparent 2px 26px)}
+.bgfx i{width:60vmax;height:60vmax;border-radius:50%;filter:blur(70px);opacity:.32;animation:drift 18s ease-in-out infinite alternate}
+.bgfx i:nth-child(1){background:#e5383b;left:-25vmax;top:-20vmax}
+.bgfx i:nth-child(2){background:#f4b400;right:-28vmax;top:10vh;animation-delay:-5s;opacity:.22}
+.bgfx i:nth-child(3){background:#22a85a;left:-20vmax;bottom:-30vmax;animation-delay:-9s;opacity:.22}
+.bgfx i:nth-child(4){background:#2f6fde;right:-22vmax;bottom:-25vmax;animation-delay:-13s}
+.bgfx b{width:70px;height:104px;border-radius:12px;border:2px solid #ffffff14;background:#ffffff05;animation:fall 22s linear infinite}
+.bgfx b:nth-of-type(1){left:8%;top:-120px;transform:rotate(-20deg)}.bgfx b:nth-of-type(2){left:70%;top:-140px;animation-delay:-8s;transform:rotate(18deg)}.bgfx b:nth-of-type(3){left:40%;top:-120px;animation-delay:-15s;transform:rotate(-6deg)}
+@keyframes drift{to{transform:translate(6vmax,5vmax) scale(1.1)}}
+@keyframes fall{to{translate:0 calc(100vh + 260px);rotate:40deg}}
 </style></head>
 <body>
+<div class="bgfx" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><b></b><b></b></div>
 <main id="app"></main>
 <div class="dock hide" id="dock"><div></div></div>
 <script src="../lib/party.js"></script>

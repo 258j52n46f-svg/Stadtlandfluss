@@ -15,7 +15,7 @@
    COLOUR and TYPE: deep blue stage, show-light yellow; Lilita One + Figtree
    LAYOUT: question card, name buttons to vote, result bars, next docked */
 :root{color-scheme:dark;--bg:#0b1638;--card:#13234f;--line:#264080;--ink:#f2f6ff;--soft:#a9b9e3;--acc:#ffd23f;--acc-ink:#231a00;--head:'Lilita One',sans-serif;
---bgimg:radial-gradient(90% 55% at 50% 20%,#1d3a8a 0%,#0b1638 65%) fixed,#0b1638}
+--bgimg:radial-gradient(100% 60% at 50% 0%,#1d3a8a,#0b1638 70%) fixed,#0b1638}
 .q{margin:16px 0;border-radius:24px;padding:24px 20px;background:var(--acc);color:#1d1600;text-align:center;box-shadow:0 14px 34px #0009}
 .q small{font-weight:800;opacity:.7}.q .txt{font-family:var(--head);font-size:clamp(24px,6.6vw,32px);line-height:1.15;margin-top:6px;text-wrap:balance}
 .q.pop{animation:pop .45s ease-out}@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
@@ -27,8 +27,13 @@
 .bar .t{height:16px;border-radius:999px;background:#ffffff14;overflow:hidden}.bar .f{height:100%;background:var(--acc);border-radius:999px;transition:width .6s}
 .bar.top .l{color:var(--acc)}.bar small{color:var(--soft);font-weight:400}
 .status-line{color:var(--soft);text-align:center;margin:10px 0}
+.bgfx i{top:-10vh;width:38vw;height:130vh;background:linear-gradient(180deg,#ffd23f30,#ffd23f06 65%,transparent);clip-path:polygon(44% 0,56% 0,85% 100%,15% 100%);transform-origin:50% 0;filter:blur(2px);animation:beam 7s ease-in-out infinite alternate}
+.bgfx i:nth-child(1){left:2vw;transform:rotate(-22deg)}.bgfx i:nth-child(2){left:31vw;animation-delay:-2s;opacity:.7}.bgfx i:nth-child(3){right:2vw;transform:rotate(22deg);animation-delay:-4s}
+.bgfx b{left:0;right:0;bottom:0;height:22vh;background:radial-gradient(60% 100% at 50% 100%,#ffd23f22,transparent),repeating-linear-gradient(90deg,#ffffff08 0 2px,transparent 2px 40px)}
+@keyframes beam{from{rotate:-6deg}to{rotate:6deg}}
 </style></head>
 <body>
+<div class="bgfx" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
 <main id="app"></main>
 <div class="dock hide" id="dock"><div></div></div>
 <script src="../lib/prompts.js"></script>
@@ -41,7 +46,7 @@ function nextQ(G){const pool=[];for(const c of G.opts.cats)for(const t of PROMPT
   const x=fresh[Math.floor(Math.random()*fresh.length)];G.used.push(x.t);G.q={text:x.t,cat:x.c,id:Date.now()};G.votes={};G.sub='vote';G.n++}
 function reveal(G){G.sub='reveal';const t={};Object.values(G.votes).forEach(id=>t[id]=(t[id]||0)+1);const mx=Math.max(0,...Object.values(t));
   Object.keys(t).forEach(id=>{if(t[id]===mx){G.titles[id]=(G.titles[id]||0)+1}});G.tally=t}
-Party({id:'wwe',title:'Wer würde eher?',sub:'Eine Frage, alle stimmen geheim ab – dann wird enthüllt, wen die Gruppe für am ehesten hält. 3–10 Spieler.',min:2,max:10,lateJoin:true,
+Party({id:'wwe',hero:`<div class="heroart"><div style="margin-left:-120px;width:240px;top:34px;padding:18px 14px;border-radius:20px;background:#ffd23f;color:#1d1600;font:400 28px/1.05 var(--head);text-align:center;transform:rotate(-3deg);box-shadow:0 18px 34px -8px #000c;animation:float 3s ease-in-out infinite alternate">Wer würde eher …?</div></div>`,title:'Wer würde eher?',sub:'Eine Frage, alle stimmen geheim ab – dann wird enthüllt, wen die Gruppe für am ehesten hält. 3–10 Spieler.',min:2,max:10,lateJoin:true,
   options:[{k:'cats',label:'Kategorien',multi:true,def:['locker'],choices:[['locker','Locker'],['party','Party'],['spicy','Spicy 18+']]},{k:'self',label:'Für sich selbst stimmen?',def:'ja',choices:[['ja','Erlaubt'],['nein','Nicht erlaubt']]}],
   rules:`<p>Jeder stimmt geheim ab, auf wen die Frage am ehesten zutrifft. Sobald alle abgestimmt haben, wird das Ergebnis gezeigt. Wer die meisten Stimmen hat, bekommt einen „Titel“.</p>`,
   start(G){G.used=[];G.titles={};G.n=0;nextQ(G)},

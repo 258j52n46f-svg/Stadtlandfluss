@@ -83,8 +83,17 @@ h1{text-shadow:0 4px 0 #0003}
 .code{display:inline-flex;gap:4px}
 @media (prefers-reduced-motion:reduce){button.pri::after{animation:none}}
 :root{--A:var(--hit)}
+.bgfx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bgfx i{position:absolute;left:-10%;right:-10%;height:40px;opacity:.18;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cpath d='M0 20 Q30 6 60 20 T120 20' fill='none' stroke='%239cd2ff' stroke-width='2'/%3E%3C/svg%3E") 0 0/120px 40px;animation:wave 8s linear infinite}
+.bgfx i:nth-child(1){top:18%}.bgfx i:nth-child(2){top:46%;animation-duration:11s;opacity:.12}.bgfx i:nth-child(3){top:74%;animation-duration:14s;opacity:.1}
+.bgfx b{position:absolute;right:-30vmin;top:-30vmin;width:80vmin;height:80vmin;border-radius:50%;border:1px solid #5fe0a033;background:repeating-radial-gradient(circle,transparent 0 9vmin,#5fe0a018 9vmin calc(9vmin + 1px))}
+.bgfx b::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#5fe0a044,transparent 18%);animation:radar 5s linear infinite}
+@keyframes wave{to{background-position:120px 0}}@keyframes radar{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.bgfx *,.bgfx *::after{animation:none!important}}
+main{position:relative;z-index:1}
 </style></head>
 <body>
+<div class="bgfx" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
 <main id="app">
   <a href="../" style="display:inline-block;color:var(--soft);text-decoration:none;font-weight:600;padding:8px 0">← Alle Spiele</a>
   <h1>Schiffe versenken</h1>

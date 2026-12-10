@@ -90,8 +90,15 @@ h1{text-shadow:0 4px 0 #0003}
 .code{display:inline-flex;gap:4px}
 @media (prefers-reduced-motion:reduce){button.pri::after{animation:none}}
 :root{--A:var(--ink)}
+.bgfx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bgfx i{position:absolute;border-radius:50%;border:10px solid #a0703a14;width:160px;height:160px;right:-40px;top:22vh;box-shadow:inset 0 0 0 4px #a0703a0c}
+.bgfx b{position:absolute;left:-30px;bottom:12vh;width:220px;height:16px;border-radius:8px;background:linear-gradient(90deg,#f6c445,#f6c445 85%,#f4a9b8 85%);transform:rotate(-24deg);box-shadow:0 6px 12px #0002;opacity:.55}
+.bgfx b::before{content:"";position:absolute;left:-26px;top:0;border-right:26px solid #e8c9a0;border-top:8px solid transparent;border-bottom:8px solid transparent}
+main{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){.bgfx *{animation:none!important}}
 </style></head>
 <body>
+<div class="bgfx" aria-hidden="true"><i></i><b></b></div>
 <main id="app">
   <a href="../" style="display:inline-block;color:var(--soft);text-decoration:none;font-weight:600;padding:8px 0">← Alle Spiele</a>
   <h1>Stadt Land Fluss</h1>

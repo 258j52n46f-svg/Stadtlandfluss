@@ -15,7 +15,7 @@
    COLOUR and TYPE: midnight violet, antique gold, four element colours; Cinzel + Figtree
    LAYOUT: status, score table, table centre, bid/hand, actions docked */
 :root{color-scheme:dark;--bg:#110e22;--card:#1c1838;--line:#352f62;--ink:#f3efff;--soft:#aaa3cf;--acc:#e9c46a;--acc-ink:#1a1400;--head:'Cinzel',serif;
---bgimg:radial-gradient(90% 55% at 50% 25%,#2b2360 0%,#110e22 65%) fixed,#110e22;
+--bgimg:linear-gradient(180deg,#0b0820 0%,#1b1246 55%,#2a1a55 100%) fixed,#0b0820;
 --sr:#c8372d;--sb:#2b62c4;--sg:#23894b;--sy:#d8a417}
 h1,h2{font-weight:800}
 .wc{--w:60px;--c1:#555;--c2:#222;width:var(--w);height:calc(var(--w)*1.45);border-radius:calc(var(--w)*.11);position:relative;flex:none;padding:0;min-height:0;overflow:hidden;
@@ -52,8 +52,18 @@ button.wc.can{transform:translateY(-8px);box-shadow:0 8px 16px #000a,0 0 0 3px v
 .fan .wc.tr::after{top:2px;right:2px}
 .bids{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.bids button{min-width:52px;font-size:18px}
 .suits{display:grid;grid-template-columns:1fr 1fr;gap:10px}.suits button{color:#fff;border:0;min-height:60px;font-size:17px}
+.bgfx::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 70% 20%,#fff,transparent),radial-gradient(1px 1px at 40% 70%,#fffc,transparent),radial-gradient(1px 1px at 85% 60%,#fff,transparent),radial-gradient(1.2px 1.2px at 10% 85%,#fffb,transparent),radial-gradient(1px 1px at 55% 45%,#fff9,transparent);background-size:180px 180px;animation:twinkle 4s ease-in-out infinite alternate}
+.bgfx::after{content:"";position:absolute;inset:0;background-image:radial-gradient(1px 1px at 30% 60%,#e9c46a,transparent),radial-gradient(1px 1px at 75% 85%,#fff,transparent),radial-gradient(1.4px 1.4px at 50% 10%,#cbb8ff,transparent);background-size:260px 260px;animation:twinkle 6s ease-in-out -2s infinite alternate}
+.bgfx i{width:70vmax;height:40vmax;border-radius:50%;filter:blur(80px);opacity:.35}
+.bgfx i:nth-child(1){background:#6a3fd0;left:-20vmax;top:5vh}.bgfx i:nth-child(2){background:#1f8aa8;right:-30vmax;top:45vh;opacity:.22}
+.bgfx b{right:-30px;top:40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#fff8e0,#e9c46a 60%,#b98a1a);box-shadow:0 0 60px 20px #e9c46a44,0 0 140px 60px #e9c46a22;opacity:.85}
+.bgfx b::after{content:"";position:absolute;left:-26px;top:-10px;width:150px;height:150px;border-radius:50%;background:#0f0b2a}
+.bgfx s{left:-5%;top:22%;width:110%;height:1px;background:linear-gradient(90deg,transparent,#ffffff60,transparent);transform:rotate(-14deg);animation:shoot 9s ease-in infinite}
+@keyframes twinkle{to{opacity:.4}}
+@keyframes shoot{0%,85%{opacity:0;translate:-40% 0}90%{opacity:1}100%{opacity:0;translate:40% 0}}
 </style></head>
 <body>
+<div class="bgfx" aria-hidden="true"><i></i><i></i><b></b><s></s></div>
 <main id="app"></main>
 <div class="dock hide" id="dock"><div></div></div>
 <script src="cards.js"></script>

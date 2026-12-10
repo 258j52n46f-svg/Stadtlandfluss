@@ -213,3 +213,8 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft
 
 .hero .heroart{position:relative;height:150px;margin:4px auto 6px;width:260px}
 .hero .heroart>*{position:absolute;left:50%;top:10px;transform-origin:50% 120%}
+
+/* ---------- Themen-Hintergründe ---------- */
+.bgfx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bgfx i,.bgfx b,.bgfx s,.bgfx u{position:absolute;display:block;text-decoration:none}
+@media (prefers-reduced-motion:reduce){.bgfx *{animation:none!important}}

@@ -15,7 +15,7 @@
    COLOUR and TYPE: deep teal-black, neon orange + lime; Lilita One + Figtree
    LAYOUT: sign, answer buttons, reveal list, next docked */
 :root{color-scheme:dark;--bg:#071a1c;--card:#0f2a2d;--line:#1f4a4f;--ink:#effcfa;--soft:#9cc5c1;--acc:#ff8a3d;--acc-ink:#2a1200;--head:'Lilita One',sans-serif;
---bgimg:radial-gradient(90% 55% at 50% 15%,#124449 0%,#071a1c 65%) fixed,#071a1c;--lime:#b6f23a}
+--bgimg:#071a1c;--lime:#b6f23a}
 .sign{margin:16px 0;border-radius:22px;padding:24px 20px;text-align:center;border:3px solid var(--acc);background:#081f22;
   box-shadow:0 0 0 2px #ff8a3d55,0 0 30px #ff8a3d55,inset 0 0 26px #ff8a3d33;transform:perspective(900px) rotateX(6deg)}
 .sign small{color:var(--acc);font-weight:800;letter-spacing:.04em}
@@ -31,8 +31,16 @@
 .who span.no{background:#24474b;color:var(--soft);font-weight:600}
 .big{font-family:var(--head);font-size:44px;text-align:center;color:var(--lime);line-height:1}
 .status-line{color:var(--soft);text-align:center;margin:10px 0}
+.bgfx{background:linear-gradient(180deg,#0b2a2d,#071a1c 60%,#04100f)}
+.bgfx i{width:140px;height:140px;border-radius:50%;filter:blur(30px);opacity:.35;animation:bok 9s ease-in-out infinite alternate}
+.bgfx i:nth-child(1){left:6%;top:12%;background:#ff8a3d}.bgfx i:nth-child(2){left:62%;top:6%;background:#b6f23a;animation-delay:-3s}.bgfx i:nth-child(3){left:30%;top:36%;background:#ff8a3d;width:90px;height:90px;animation-delay:-6s}.bgfx i:nth-child(4){left:80%;top:40%;background:#2de0d0;animation-delay:-2s}
+.bgfx b{left:0;right:0;bottom:16vh;height:8px;background:linear-gradient(#5a3a22,#2a180c);box-shadow:0 6px 20px #000a}
+.bgfx s{bottom:calc(16vh + 8px);width:22px;border-radius:6px 6px 3px 3px;background:linear-gradient(90deg,#ffffff18,#ffffff05);border:1px solid #ffffff18}
+.bgfx s:nth-of-type(1){left:10%;height:70px}.bgfx s:nth-of-type(2){left:22%;height:90px;background:linear-gradient(90deg,#b6f23a30,#b6f23a08)}.bgfx s:nth-of-type(3){left:70%;height:80px}.bgfx s:nth-of-type(4){left:84%;height:60px;background:linear-gradient(90deg,#ff8a3d30,#ff8a3d08)}
+@keyframes bok{to{transform:translate(20px,-30px) scale(1.2)}}
 </style></head>
 <body>
+<div class="bgfx" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><s></s><s></s><s></s><s></s></div>
 <main id="app"></main>
 <div class="dock hide" id="dock"><div></div></div>
 <script src="../lib/prompts.js"></script>
@@ -44,7 +52,7 @@ const act=G=>G.players.filter(p=>!p.left).map(p=>p.id);
 function nextQ(G){const pool=[];for(const c of G.opts.cats)for(const t of N[c]||[])pool.push(t);let fresh=pool.filter(t=>!G.used.includes(t));if(!fresh.length){G.used=[];fresh=pool}
   const t=fresh[Math.floor(Math.random()*fresh.length)];G.used.push(t);G.q={t,id:Date.now()};G.ans={};G.sub='vote';G.n++}
 function reveal(G){G.sub='reveal';Object.entries(G.ans).forEach(([id,y])=>{if(y)G.cnt[id]=(G.cnt[id]||0)+1})}
-Party({id:'nhie',title:'Ich hab noch nie',sub:'Eine Aussage – wer es doch schon gemacht hat, muss es zugeben. Geheim abstimmen, dann wird aufgedeckt. 2–12 Spieler.',min:2,max:12,lateJoin:true,
+Party({id:'nhie',hero:`<div class="heroart"><div style="margin-left:-125px;width:250px;top:30px;padding:16px 10px;border-radius:16px;border:3px solid #ff8a3d;color:#fff;font:400 26px/1.1 var(--head);text-align:center;text-shadow:0 0 12px #ff8a3d;box-shadow:0 0 24px #ff8a3d88,inset 0 0 18px #ff8a3d55;animation:flk 4s infinite">Ich hab noch nie …</div></div><style>@keyframes flk{0%,100%,46%,54%{opacity:1}50%{opacity:.4}}</style>`,title:'Ich hab noch nie',sub:'Eine Aussage – wer es doch schon gemacht hat, muss es zugeben. Geheim abstimmen, dann wird aufgedeckt. 2–12 Spieler.',min:2,max:12,lateJoin:true,
   options:[{k:'cats',label:'Kategorien',multi:true,def:['locker','party'],choices:N.cats,note:'Spicy nur für Erwachsene.'},
     {k:'show',label:'Auflösung',def:'namen',choices:[['namen','Mit Namen'],['anonym','Nur Anzahl (anonym)']]},
     {k:'drink',label:'Wer es schon gemacht hat …',def:'schluck',choices:[['schluck','trinkt einen Schluck'],['punkt','bekommt einen Punkt'],['nichts','– einfach nur zugeben']]}],

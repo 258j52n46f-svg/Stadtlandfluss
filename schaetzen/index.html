@@ -15,7 +15,7 @@
    COLOUR and TYPE: deep petrol, quiz-light amber, mint for the answer; Lilita One + Figtree
    LAYOUT: question card, number input, reveal ladder, scores */
 :root{color-scheme:dark;--bg:#081a2a;--card:#0f2940;--line:#1f4a6e;--ink:#eef7ff;--soft:#9dbad6;--acc:#ffb020;--acc-ink:#2a1a00;--head:'Lilita One',sans-serif;
---bgimg:radial-gradient(90% 55% at 50% 15%,#12406a 0%,#081a2a 65%) fixed,#081a2a;--ans:#5fe0a0}
+--bgimg:#081a2a;--ans:#5fe0a0}
 .qcard{margin:14px 0;border-radius:22px;padding:22px 18px;text-align:center;background:linear-gradient(160deg,#16395a,#0d2236);border:2px solid var(--acc);box-shadow:0 3px 0 #0006,0 20px 40px #0009;transform:perspective(900px) rotateX(5deg)}
 .qcard small{color:var(--acc);font-weight:800}.qcard .t{font-family:var(--head);font-size:clamp(22px,6vw,28px);line-height:1.2;margin-top:6px;text-wrap:balance}
 .inp{display:flex;gap:10px;align-items:center}.inp input{font-size:22px!important;text-align:center;font-weight:800}
@@ -24,8 +24,14 @@
 .ladder{display:grid;gap:8px}.lrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#ffffff0c;border:1px solid var(--line)}
 .lrow.p3{border-color:var(--acc);background:#ffb0201c}.lrow .g{font-weight:800;font-variant-numeric:tabular-nums}.lrow .d{color:var(--soft);font-size:13px;white-space:nowrap}.lrow .pt{font-family:var(--head);color:var(--acc);font-size:20px;min-width:2.2em;text-align:right}
 .status-line{color:var(--soft);text-align:center;margin:10px 0}
+.bgfx{background:linear-gradient(#ffffff0a 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#ffffff0a 1px,transparent 1px) 0 0/24px 24px,linear-gradient(#ffffff14 1px,transparent 1px) 0 0/120px 120px,linear-gradient(90deg,#ffffff14 1px,transparent 1px) 0 0/120px 120px,radial-gradient(90% 60% at 50% 10%,#12406a,#081a2a 70%)}
+.bgfx i{left:6%;top:0;bottom:0;width:26px;background:repeating-linear-gradient(180deg,#ffb02055 0 1px,transparent 1px 12px),repeating-linear-gradient(180deg,#ffb020aa 0 2px,transparent 2px 60px);opacity:.6}
+.bgfx b{right:-60px;top:18vh;width:240px;height:240px;border-radius:50%;border:1px dashed #ffffff22}
+.bgfx b::after{content:"";position:absolute;left:50%;top:50%;width:120px;height:1px;background:#ffb02066;transform-origin:0 0;animation:rays 12s linear infinite}
+@keyframes rays{to{transform:rotate(360deg)}}
 </style></head>
 <body>
+<div class="bgfx" aria-hidden="true"><i></i><b></b></div>
 <main id="app"></main>
 <div class="dock hide" id="dock"><div></div></div>
 <script src="../lib/prompts.js"></script>
@@ -37,7 +43,7 @@ const act=G=>G.players.filter(p=>!p.left).map(p=>p.id);
 function nextQ(G){G.qi++;if(G.qi>=G.qs.length){G.ph='over';return}G.g={};G.sub='guess';G.pts=null}
 function reveal(G){G.sub='reveal';const ans=G.qs[G.qi][1];const rows=Object.entries(G.g).map(([id,g])=>({id,g,d:Math.abs(g-ans)})).sort((a,b)=>a.d-b.d);
   const ds=[...new Set(rows.map(r=>r.d))];G.pts={};rows.forEach(r=>{const rank=ds.indexOf(r.d);const p=rank===0?3:rank===1?2:rank===2?1:0;G.pts[r.id]=p;G.score[r.id]=(G.score[r.id]||0)+p})}
-Party({id:'schaetzen',title:'Schätzfragen',sub:'Wie hoch, wie viele, wann? Jeder tippt geheim seine Schätzung – wer am nächsten dran ist, bekommt die meisten Punkte. 2–12 Spieler.',min:2,max:12,lateJoin:true,
+Party({id:'schaetzen',hero:`<div class="heroart"><div style="margin-left:-110px;width:220px;top:26px;text-align:center;font:400 54px/1 var(--head);color:#5fe0a0;text-shadow:0 5px 0 #0006">8.849 m</div><div style="margin-left:-110px;width:220px;top:100px;height:10px;border-radius:999px;background:#ffffff22"></div><div style="margin-left:-50px;top:92px;width:5px;height:26px;border-radius:3px;background:#ff4d6d"></div><div style="margin-left:14px;top:92px;width:5px;height:26px;border-radius:3px;background:#5fe0a0;box-shadow:0 0 12px #5fe0a0"></div><div style="margin-left:52px;top:92px;width:5px;height:26px;border-radius:3px;background:#7ec8ff"></div></div>`,title:'Schätzfragen',sub:'Wie hoch, wie viele, wann? Jeder tippt geheim seine Schätzung – wer am nächsten dran ist, bekommt die meisten Punkte. 2–12 Spieler.',min:2,max:12,lateJoin:true,
   options:[{k:'n',label:'Anzahl Fragen',def:10,choices:[[5,'5'],[10,'10'],[15,'15'],[20,'20']]}],
   rules:`<p>Eine Frage, jeder gibt geheim eine Zahl ein. Wenn alle getippt haben, wird aufgelöst: Am nächsten dran = 3 Punkte, Zweitnächster = 2, Dritter = 1. Gleich nah = gleich viele Punkte.</p>`,
   start(G){G.qs=shuffle(E.slice()).slice(0,G.opts.n);G.qi=-1;G.score={};nextQ(G)},

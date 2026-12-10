@@ -15,7 +15,7 @@
    COLOUR and TYPE: royal violet, signal yellow, mode colours; Lilita One + Figtree
    LAYOUT: mode badge, timer ring, word card, guess buttons, dock */
 :root{color-scheme:dark;--bg:#160f33;--card:#21184a;--line:#3a2d7a;--ink:#f5f2ff;--soft:#b5aae0;--acc:#ffd23f;--acc-ink:#221800;--head:'Lilita One',sans-serif;
---bgimg:radial-gradient(90% 55% at 50% 15%,#3a2a8a 0%,#160f33 65%) fixed,#160f33}
+--bgimg:#160f33}
 .mode{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px;font-weight:800;margin:10px 0 0}
 .mode.erklaeren{background:#31d7e8;color:#04262a}.mode.pantomime{background:#ff4d8b;color:#fff}.mode.zeichnen{background:#5fe0a0;color:#06291a}
 .banner{font-family:var(--head);font-size:clamp(24px,6.5vw,32px);line-height:1.1;margin:10px 0 4px}.banner.me{color:var(--acc)}
@@ -32,8 +32,15 @@
 .done{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.done span{background:#ffffff14;border-radius:999px;padding:5px 12px;font-weight:600}
 .done span.sk{opacity:.5;text-decoration:line-through}
 .hidden-card{margin:16px auto;max-width:420px;border-radius:24px;padding:36px 18px;text-align:center;background:repeating-linear-gradient(135deg,#2c2160 0 14px,#251b55 14px 28px);border:2px dashed #5a4aa8;color:var(--soft);font-weight:700}
+.bgfx{background:radial-gradient(80% 55% at 50% 20%,#3a2a8a,#160f33 70%)}
+.bgfx i{left:50%;top:22vh;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;background:repeating-conic-gradient(#ffd23f0d 0 9deg,transparent 9deg 18deg);animation:rays 60s linear infinite}
+.bgfx b{width:10px;height:16px;border-radius:2px;animation:conf 9s linear infinite;top:-20px}
+.bgfx b:nth-of-type(1){left:10%;background:#ffd23f}.bgfx b:nth-of-type(2){left:30%;background:#31d7e8;animation-delay:-3s}.bgfx b:nth-of-type(3){left:55%;background:#ff4d8b;animation-delay:-6s}.bgfx b:nth-of-type(4){left:78%;background:#5fe0a0;animation-delay:-1.5s}.bgfx b:nth-of-type(5){left:90%;background:#ffd23f;animation-delay:-4.5s}
+@keyframes rays{to{transform:rotate(360deg)}}
+@keyframes conf{to{translate:30px calc(100vh + 40px);rotate:720deg}}
 </style></head>
 <body>
+<div class="bgfx" aria-hidden="true"><i></i><b></b><b></b><b></b><b></b><b></b></div>
 <main id="app"></main>
 <div class="dock hide" id="dock"><div></div></div>
 <script src="../lib/prompts.js"></script>
@@ -47,7 +54,7 @@ const cur=G=>G.order[G.turn%G.order.length];
 function nextTurn(G){for(let k=0;k<G.order.length;k++){G.turn=(G.turn+1)%G.order.length;if(act(G).includes(cur(G)))break}G.sub='ready';G.words=[];G.word='';G.mode=G.opts.modes[Math.floor(Math.random()*G.opts.modes.length)]}
 function newWord(G){const pool=[];for(const c of G.opts.cats)for(const w of A[c]||[])pool.push(w);let fresh=pool.filter(w=>!G.used.includes(w));if(!fresh.length){G.used=[];fresh=pool}
   const w=fresh[Math.floor(Math.random()*fresh.length)];G.used.push(w);G.word=w;G.wid=Date.now()}
-Party({id:'activity',title:'Activity',sub:'Erklären, Pantomime oder Zeichnen gegen die Zeit: Nur wer dran ist, sieht den Begriff. Wer errät, bekommt Punkte – der Darsteller auch. 3–12 Spieler.',min:2,max:12,lateJoin:true,
+Party({id:'activity',hero:`<div class="heroart"><div style="margin-left:-110px;top:14px;width:116px;height:116px;border-radius:50%;background:conic-gradient(#ffd23f 0 72%,#ffffff1a 72%);display:grid;place-items:center;box-shadow:0 14px 26px -8px #000c"><div style="width:88px;height:88px;border-radius:50%;background:#160f33;display:grid;place-items:center;font:400 40px var(--head);color:#fff">45</div></div><div style="margin-left:14px;top:34px;padding:18px 14px;border-radius:16px;background:linear-gradient(160deg,#fff7d0,#ffd23f);color:#221800;font:400 24px var(--head);transform:rotate(6deg);box-shadow:0 14px 26px -8px #000c;animation:float 3s ease-in-out infinite alternate">Pantomime</div></div>`,title:'Activity',sub:'Erklären, Pantomime oder Zeichnen gegen die Zeit: Nur wer dran ist, sieht den Begriff. Wer errät, bekommt Punkte – der Darsteller auch. 3–12 Spieler.',min:2,max:12,lateJoin:true,
   options:[{k:'cats',label:'Begriffe',multi:true,def:['leicht','mittel'],choices:A.cats},{k:'modes',label:'Darstellungsarten',multi:true,def:['erklaeren','pantomime','zeichnen'],choices:[['erklaeren','Erklären'],['pantomime','Pantomime'],['zeichnen','Zeichnen (Papier)']]},
     {k:'time',label:'Zeit pro Zug',def:60,choices:[[45,'45 s'],[60,'60 s'],[90,'90 s'],[120,'2 Min']]}],
   rules:`<p>Reihum ist einer dran. Nur er sieht die Begriffe auf seinem Handy und stellt sie dar – je nach Modus durch <b>Erklären</b>, <b>Pantomime</b> oder <b>Zeichnen</b> (auf Papier). Die anderen rufen ihre Tipps. Wer richtig rät, wird angetippt: Er und der Darsteller bekommen je einen Punkt. Dann kommt sofort der nächste Begriff – bis die Zeit abläuft.</p>`,
