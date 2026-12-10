@@ -100,6 +100,22 @@ Party({id:'hellseher',title:'Hellseher',sub:'Das Stich-Ansage-Spiel nach den Ori
       if(G.trick.length<N(G)){G.turn++;return}
       const w=winner(G.trick,G.trump);G.tricks[w]++;G.lastTrick={cards:G.trick,w};G.sub='trickEnd';G.log=nm(G,w)+' holt den Stich!';
       G.prevTrick={cards:G.trick,w};ctx.later(()=>{G.trick=[];G.turn=G.order.indexOf(w);G.lead=w;if(!G.hands[w].length)endRound(G);else G.sub='play'},2000);return}},
+  bot(G,id){if(G.ph!=='play')return null;const cur=idOf(G,G.turn),h=G.hands[id]||[];
+    if(G.sub==='trump'&&cur===id){const c={b:0,g:0,r:0,y:0};h.forEach(x=>{if(c[x.s]!==undefined)c[x.s]+=1+x.v/13});return{t:'trump',s:Object.keys(c).sort((a,b)=>c[b]-c[a])[0]}}
+    if(G.sub==='bid'&&(cur===id||(G.opts.bids==='geheim'&&G.bids[id]===undefined))){if(G.bids[id]!==undefined)return null;
+      let e=0;h.forEach(x=>{if(x.s==='z')e+=1;else if(x.s==='n')e+=0;else if(x.s===G.trump)e+=x.v>=11?.9:x.v>=8?.55:.25;else e+=x.v===13?.65:x.v>=11?.35:.05});
+      e*=N(G)<=3?1.1:.95;let n=Math.max(0,Math.min(G.r,Math.round(e)));
+      if(G.opts.bid==='nicht'&&G.opts.bids!=='geheim'&&Object.keys(G.bids).length===N(G)-1){const sum=Object.values(G.bids).reduce((a,b)=>a+b,0);if(sum+n===G.r)n=n>0?n-1:n+1}
+      return{t:'bid',n}}
+    if(G.sub!=='play'||cur!==id)return null;
+    const L=h.filter(c=>legal(G,id,c)),need=(G.bids[id]||0)-(G.tricks[id]||0);
+    const pw=c=>c.s==='z'?100:c.s==='n'?-1:(c.s===G.trump?50:0)+c.v;
+    const wins=c=>winner([...G.trick,{id,card:c}],G.trump)===id;
+    const sorted=L.slice().sort((a,b)=>pw(a)-pw(b));
+    let pick;
+    if(need>0){const w=sorted.filter(wins);pick=G.trick.length?(w[0]||sorted[0]):(sorted[sorted.length-1].s==='z'||need>=h.length/2?sorted[sorted.length-1]:sorted.find(c=>c.s!=='n'&&pw(c)>=11)||sorted[sorted.length-1])}
+    else{const l=sorted.filter(c=>!wins(c));pick=G.trick.length?(l[l.length-1]||sorted[0]):sorted[0]}
+    return{t:'play',id:pick.id}},
   onLeave(G){if(G.ph==='play'){G.ph='over';G.sub='roundEnd';G.log='Ein Spieler hat das Spiel verlassen – Spiel beendet.'}},
   view(G,id){const cur=idOf(G,G.turn),my=(G.hands[id]||[]).slice();
     return{ph:G.ph,sub:G.sub,me:id,r:G.r,nR:G.nR,order:G.order,dealer:idOf(G,G.dealer),turn:cur,trump:G.trump,trumpCard:G.trumpCard,

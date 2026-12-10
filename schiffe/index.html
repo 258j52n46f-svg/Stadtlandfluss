@@ -137,7 +137,21 @@ function connect(c,host,name){return new Promise((res,rej)=>{
 
 function send(m){if(isHost)handle(myId,m);else if(hostConn&&hostConn.open)hostConn.send(m);else toast('Keine Verbindung zum Host')}
 function reply(to,m){if(to===myId)toast(m.m);else{const c=conns.get(to);try{c&&c.send(m)}catch(e){}}}
-function bc(){const m={t:'state',s:S};conns.forEach(c=>{try{c.open&&c.send(m)}catch(e){}});render()}
+function bc(){const m={t:'state',s:S};conns.forEach(c=>{try{c.open&&c.send(m)}catch(e){}});render();botTick()}
+const BOTN=['Anna','Ben','Clara'];let botT=null;
+function readyBots(){S.players.forEach(p=>{if(p.bot){fleets[p.id]=randomFleet();p.ready=true}})}
+function botTick(){if(!isHost||!S||S.ph!=='play'||botT)return;const b=P(S.turn);if(!b||!b.bot)return;
+  botT=setTimeout(()=>{botT=null;if(!S||S.ph!=='play'||S.turn!==b.id)return;const tg=P(nextTurn(b.id));if(!tg)return;
+    const shot=tg.shots,sunk=new Set((tg.sunk||[]).flat()),free=i=>i>=0&&i<N*N&&!shot[i];
+    const hits=Object.keys(shot).map(Number).filter(i=>shot[i]==='h'&&!sunk.has(i));let cand=[];
+    if(hits.length){const nb=i=>{const[r,c]=rc(i);return[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([a,b])=>a>=0&&b>=0&&a<N&&b<N).map(([a,b])=>a*N+b)};
+      if(hits.length>=2){const rows=new Set(hits.map(i=>rc(i)[0])),cols=new Set(hits.map(i=>rc(i)[1]));
+        if(rows.size===1){const cs=hits.map(i=>rc(i)[1]),r=[...rows][0];cand=[r*N+Math.min(...cs)-1,r*N+Math.max(...cs)+1].filter((i,k)=>free(i)&&rc(i)[0]===r)}
+        else if(cols.size===1){const rs=hits.map(i=>rc(i)[0]),c=[...cols][0];cand=[(Math.min(...rs)-1)*N+c,(Math.max(...rs)+1)*N+c].filter(free)}}
+      if(!cand.length)cand=[...new Set(hits.flatMap(nb))].filter(free)}
+    if(!cand.length){for(let i=0;i<N*N;i++){const[r,c]=rc(i);if(free(i)&&(r+c)%2===0)cand.push(i)}}
+    if(!cand.length)for(let i=0;i<N*N;i++)if(free(i))cand.push(i);
+    if(cand.length)handle(b.id,{t:'shot',cell:cand[Math.floor(Math.random()*cand.length)]})},900+Math.random()*700)}
 const P=id=>S.players.find(p=>p.id===id);
 function nextTurn(from){const ps=S.players,i=ps.findIndex(p=>p.id===from);for(let k=1;k<=ps.length;k++){const p=ps[(i+k)%ps.length];if(p.alive)return p.id}return from}
 function checkEnd(){const alive=S.players.filter(p=>p.alive);if(alive.length<=1){S.ph='over';S.winner=alive[0]?alive[0].id:'';return true}return false}
@@ -148,7 +162,10 @@ function handle(from,d){if(!isHost||!d||typeof d!=='object')return;const me=P(fr
     const used=S.players.map(p=>p.c);S.players.push({id:from,n:String(d.n||'Spieler').slice(0,16),ready:false,alive:true,left:false,shots:{},sunk:[],c:COLORS.find(c=>!used.includes(c))||COLORS[0]});bc();return}
   if(!me)return;
   if(d.t==='fleet'&&S.ph==='lobby'){if(d.ships===null){me.ready=false;delete fleets[from]}else if(valid(d.ships)){fleets[from]=d.ships.map(s=>[...s]);me.ready=true}bc();return}
-  if(d.t==='size'&&from===myId&&S.ph==='lobby'&&(d.v===8||d.v===10)){S.size=d.v;setSize(d.v);fleets={};S.players.forEach(p=>p.ready=false);bc();return}
+  if(d.t==='size'&&from===myId&&S.ph==='lobby'&&(d.v===8||d.v===10)){S.size=d.v;setSize(d.v);fleets={};S.players.forEach(p=>p.ready=false);readyBots();bc();return}
+  if(d.t==='addbot'&&from===myId&&S.ph==='lobby'){if(S.players.length>=4){toast('Maximal 4 Spieler');return}const used=S.players.map(p=>p.c),nb=S.players.map(p=>p.n);
+    const id='bot-'+Math.random().toString(36).slice(2,8);S.players.push({id,n:'Bot '+(BOTN.find(n=>!nb.includes('Bot '+n))||'X'),bot:true,ready:true,alive:true,left:false,shots:{},sunk:[],c:COLORS.find(c=>!used.includes(c))||COLORS[0]});fleets[id]=randomFleet();bc();return}
+  if(d.t==='rmbot'&&from===myId&&S.ph==='lobby'){S.players=S.players.filter(p=>!(p.bot&&p.id===d.id));delete fleets[d.id];bc();return}
   if(d.t==='start'&&from===myId&&S.ph==='lobby'){const ps=S.players;if(ps.length<2||!ps.every(p=>p.ready))return;
     S.ph='play';S.stats={};ps.forEach(p=>{p.alive=true;p.shots={};p.sunk=[];S.stats[p.id]={s:0,h:0}});S.turn=ps[Math.floor(Math.random()*ps.length)].id;S.last=null;S.winner='';bc();return}
   if(d.t==='shot'&&S.ph==='play'){if(from!==S.turn)return;const tg=P(nextTurn(from)),cell=d.cell;
@@ -158,7 +175,7 @@ function handle(from,d){if(!isHost||!d||typeof d!=='object')return;const me=P(fr
     S.last={by:from,target:tg.id,cell,r,at:Date.now()};const st=S.stats[from]||(S.stats[from]={s:0,h:0});st.s++;if(r!=='miss')st.h++;
     if(!checkEnd())S.turn=nextTurn(from);bc();return}
   if(d.t==='again'&&from===myId&&S.ph==='over'){S.ph='lobby';S.players=S.players.filter(p=>!p.left);
-    S.players.forEach(p=>{p.ready=false;p.alive=true;p.shots={};p.sunk=[]});fleets={};S.turn='';S.last=null;S.winner='';bc()}
+    S.players.forEach(p=>{p.ready=false;p.alive=true;p.shots={};p.sunk=[]});fleets={};readyBots();S.turn='';S.last=null;S.winner='';bc()}
 }
 function leaveP(id){if(!S)return;const p=P(id);if(!p)return;
   if(S.ph==='lobby'){S.players=S.players.filter(x=>x.id!==id);delete fleets[id]}
@@ -193,7 +210,7 @@ function board(cls,o){const ships=o.ships||[],marks=o.marks||{};let h=`<div clas
     h+=`<div class="shipv" style="grid-row:${r+1}/span ${hz?1:cs.length};grid-column:${c+1}/span ${hz?cs.length:1}">${shipSVG(cs.length,hz,sh.sunk)}</div>`}
   for(const k in marks){const i=+k,[r,c]=rc(i);if(marks[k]==='h'||marks[k]==='m')h+=`<div class="mark ${marks[k]}${o.newCell===i?' new':''}" style="grid-area:${r+1}/${c+1}"></div>`}
   return h+'</div>'}
-function playerRows(){return S.players.map(p=>`<li><span><span class="dot" style="background:${esc(p.c)}"></span><b>${esc(p.n)}</b>${p.id===myId?' <span class="you">(du)</span>':''}${p.id===S.players[0].id?' <span class="you">· Host</span>':''}</span><span class="you">${p.ready?'✓ bereit':'platziert …'}</span></li>`).join('')}
+function playerRows(){return S.players.map(p=>`<li><span><span class="dot" style="background:${esc(p.c)}"></span><b>${esc(p.n)}</b>${p.id===myId?' <span class="you">(du)</span>':''}${p.id===S.players[0].id?' <span class="you">· Host</span>':''}</span><span class="you">${p.bot?(isHost&&S.ph==='lobby'?`<button data-rmbot="${esc(p.id)}" style="min-height:34px;padding:4px 10px;font-weight:600">Entfernen</button>`:'Computer'):p.ready?'✓ bereit':'platziert …'}</span></li>`).join('')}
 
 function render(){if(!S)return;const me=P(myId);if(S.size&&setSize(S.size)){myShips=[]}
   if(S.lost){app.innerHTML=header()+'<div class="card"><h2>Verbindung verloren</h2><p class="sub">Der Host ist nicht mehr erreichbar. Tritt mit einem neuen Code wieder bei.</p></div>';setDock('');bindCommon();return}
@@ -215,7 +232,8 @@ function renderLobby(me){
       <button id="clr" ${me.ready?'disabled':''}>Leeren</button>
     </div></div>
   <div class="card"><h2>Spielfeld</h2><div class="seg">${[[10,'10×10 Original (5 Schiffe: 5,4,3,3,2)'],[8,'8×8 Schnell (4,3,3,2,2)']].map(([z,l])=>`<button data-z="${z}" class="${N===z?'on':''}" ${isHost?'':'disabled'}>${l}</button>`).join('')}</div></div>
-  <div class="card"><h2>Mitspieler (${S.players.length}/4)</h2><ul class="players">${playerRows()}</ul></div>`;
+  <div class="card"><h2>Mitspieler (${S.players.length}/4)</h2><ul class="players">${playerRows()}</ul>${isHost?'<button id="addbot" style="width:100%;margin-top:10px">+ Bot hinzufügen</button><p class="status" style="margin:8px 0 0">Bots verteilen ihre Schiffe selbst und schießen automatisch – so kannst du auch allein spielen.</p>':''}</div>`;
+  const ab=app.querySelector('#addbot');if(ab)ab.onclick=()=>send({t:'addbot'});app.querySelectorAll('[data-rmbot]').forEach(b=>b.onclick=()=>send({t:'rmbot',id:b.dataset.rmbot}));
   app.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>send({t:'size',v:+b.dataset.z}));
   app.querySelectorAll('.cell').forEach(b=>b.onclick=()=>{if(me.ready)return;const i=+b.dataset.c;
     const hit=myShips.findIndex(s=>s.includes(i));if(hit>=0){myShips.splice(hit,1);render();return}

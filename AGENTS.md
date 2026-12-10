@@ -56,6 +56,8 @@ Party({
   view(G, id) { return {} },    // was Spieler `id` sehen darf (wird per JSON verschickt)
   render(v, el, api) {},        // Sicht v in el zeichnen; api.act({...}), api.me, api.isHost, api.P(id), api.dock(html), api.toLobby()
   onLeave(G, id, ctx) {}, onJoin(G, id, ctx) {},
+  bot(G, id) { return null },   // optional: Computergegner. Gibt die nächste Aktion für Bot `id` zurück (oder null). Dann zeigt die Lobby „+ Bot hinzufügen“.
+  botDelay: 900,                // optional: Bedenkzeit der Bots in ms
 });
 ```
 
@@ -65,6 +67,8 @@ Party({
 - `render` zeichnet bei jedem Update **komplett neu**. Animationen und Sounds nur auslösen, wenn sich etwas wirklich geändert hat (z. B. per gemerkter ID in `window._k`), sonst flackert es.
 - Globale Helfer: `esc()`, `toast()`, `shuffle()`, `sfx(name)` mit `click, card, turn, good, bad, win, boom, splash, spin, pop, reveal`.
 - Effekte (`window.FX`): `FX.hand(box, [{id,html,ok}], onPlay, {dim,hint,why})` zeichnet die 3D-Kartenhand als Fächer (1. Tippen hebt an, 2. Tippen spielt aus, Karte fliegt auf den Tisch); `FX.land(el, key, from, cardId)` lässt eine Tischkarte einfliegen; `FX.resetHand(true)` vor einer neuen Runde (Austeil-Animation); `FX.confetti()`, `FX.burst({n,x,y,spark,colors})`, `FX.shake(el)`. Klasse `table3d` kippt einen Tischbereich perspektivisch.
+
+Bots: Spieler mit `bot:true` und ID `bot-…`. Der Host fragt nach jedem Update `cfg.bot(G,id)` und führt die Aktion verzögert über dieselbe `act()`-Validierung aus. Bots gibt es in Farbwechsel, Hellseher, Schätzfragen und (eigene Logik) Schiffe versenken.
 
 ## Regeln für Änderungen
 

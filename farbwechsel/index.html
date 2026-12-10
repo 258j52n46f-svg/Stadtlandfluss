@@ -131,6 +131,21 @@ Party({id:'farbwechsel',title:'Farbwechsel',sub:'Das Ablegespiel nach den Origin
     if(a.t==='draw'){if(G.drawn)return'Du hast schon gezogen';drawN(G,from,1);const c=hand[hand.length-1];
       if(c&&playable(G,c)){G.drawn={id:c.id};G.log=nm(G,from)+' zieht eine Karte – sie passt!'}else{G.log=nm(G,from)+' zieht eine Karte und passt.';adv(G,1)}return}
     if(a.t==='pass'){if(!G.drawn)return;G.drawn=null;G.log=nm(G,from)+' behält die Karte.';adv(G,1);return}},
+  bot(G,id){if(G.ph!=='play'||G.sub==='roundEnd')return null;const h=G.hands[id]||[],me=cur(G)===id;
+    const bestCol=()=>{const c={r:0,y:0,g:0,b:0};h.forEach(x=>{if(x.c!=='w')c[x.c]++});return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]};
+    if(h.length<=2&&h.length>0&&!G.unoSaid[id]&&(me||G.unoVuln===id)&&Math.random()<.85)return{t:'uno'};
+    if(G.unoVuln&&G.unoVuln!==id&&Math.random()<.3)return{t:'catch'};
+    if(!me)return null;
+    if(G.sub==='color0')return{t:'color0',color:bestCol()};
+    if(G.sub==='challenge')return{t:Math.random()<.25?'doubt':'accept'};
+    if(G.sub==='stack'){const c=h.find(x=>x.v==='+2');return c?{t:'play',id:c.id}:{t:'take'}}
+    if(G.sub!=='play')return null;
+    const nextN=(()=>{const n=G.order.length;let i=G.turn;for(let k=0;k<n;k++){i=(i+G.dir+n)%n;if(!isLeft(G,G.order[i]))return(G.hands[G.order[i]]||[]).length}return 9})();
+    const pl=G.drawn?h.filter(x=>x.id===G.drawn.id&&playable(G,x)):h.filter(x=>playable(G,x));
+    if(!pl.length)return G.drawn?{t:'pass'}:{t:'draw'};
+    const hasCol=h.some(x=>x.c===G.color);
+    const score=x=>{let s=0;if(x.c==='w')s-=x.v==='+4'?(hasCol?40:8):20;if(['skip','rev','+2'].includes(x.v))s+=nextN<=2?30:-2;if(x.c===G.color)s+=5;s+=h.filter(y=>y.c===x.c).length;if(/^\d$/.test(x.v))s+=+x.v/3;return s};
+    const c=pl.sort((a,b)=>score(b)-score(a))[0];return c.c==='w'?{t:'play',id:c.id,color:bestCol()}:{t:'play',id:c.id}},
   onLeave(G,id){if(G.ph!=='play')return;const act=active(G);if(act.length<2){G.ph='over';G.winner=act[0]||'';G.log='Alle anderen sind weg.';return}
     if(cur(G)===id&&G.sub!=='roundEnd'){G.drawn=null;if(G.sub!=='color0'){G.sub='play';G.stack=0;G.pend4=null}adv(G,1)}if(G.unoVuln===id)G.unoVuln=''},
   view(G,id){return{ph:G.ph,sub:G.sub,me:id,hand:(G.hands[id]||[]).slice(),top:top(G),color:G.color,turn:cur(G),dir:G.dir,deck:G.deck.length,round:G.round,dealer:G.order[G.dealer],

@@ -45,6 +45,11 @@ Party({id:'schaetzen',title:'Schätzfragen',sub:'Wie hoch, wie viele, wann? Jede
     if(a.t==='guess'&&G.sub==='guess'){const n=Number(a.n);if(!isFinite(n)||Math.abs(n)>1e12)return'Bitte eine Zahl eingeben';G.g[from]=n;if(act(G).every(id=>id in G.g))reveal(G);return}
     if(a.t==='reveal'&&G.sub==='guess'&&from===G.players[0].id){if(!Object.keys(G.g).length)return'Noch niemand hat getippt';reveal(G);return}
     if(a.t==='next'&&G.sub==='reveal'&&from===G.players[0].id){nextQ(G);return}},
+  botDelay:1600,
+  bot(G,id){if(G.ph!=='play'||G.sub!=='guess'||id in G.g)return null;const ans=G.qs[G.qi][1],u=G.qs[G.qi][2];
+    const gs=()=>{let u1=Math.random()||1e-9,u2=Math.random();return Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2)};
+    let g;if(!u&&ans>1000&&ans<2100&&Number.isInteger(ans))g=Math.round(ans+gs()*12);else{g=ans*Math.exp(gs()*.38);g=ans>=20?Math.round(g):Math.round(g*10)/10;if(Number.isInteger(ans)&&ans<20)g=Math.max(0,Math.round(g))}
+    return{t:'guess',n:g}},
   onLeave(G,id){delete G.g[id];if(G.sub==='guess'&&act(G).length&&act(G).every(x=>x in G.g))reveal(G)},
   view(G,id){const q=G.qs[Math.min(G.qi,G.qs.length-1)],rev=G.sub==='reveal';return{ph:G.ph,sub:G.sub,qi:G.qi,n:G.qs.length,q:q[0],unit:q[2],ans:rev||G.ph==='over'?q[1]:null,
     mine:G.g[id],count:Object.keys(G.g).length,total:act(G).length,guesses:rev?G.g:null,pts:G.pts,score:G.score,ids:act(G)}},
