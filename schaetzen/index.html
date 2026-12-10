@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schätzfragen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="stylesheet" href="../lib/party.css">
+<style>
+/* VOICE: quiz-show tension, "wer ist am nächsten dran?"
+   IDEA: a quiz show podium with number displays
+   PICTURE: the question card and, at reveal, a number line with everyone's guesses
+   COLOUR and TYPE: deep petrol, quiz-light amber, mint for the answer; Lilita One + Figtree
+   LAYOUT: question card, number input, reveal ladder, scores */
+:root{color-scheme:dark;--bg:#081a2a;--card:#0f2940;--line:#1f4a6e;--ink:#eef7ff;--soft:#9dbad6;--acc:#ffb020;--acc-ink:#2a1a00;--head:'Lilita One',sans-serif;
+--bgimg:radial-gradient(90% 55% at 50% 15%,#12406a 0%,#081a2a 65%) fixed,#081a2a;--ans:#5fe0a0}
+.qcard{margin:14px 0;border-radius:22px;padding:22px 18px;text-align:center;background:linear-gradient(160deg,#16395a,#0d2236);border:2px solid var(--acc);box-shadow:0 3px 0 #0006,0 20px 40px #0009;transform:perspective(900px) rotateX(5deg)}
+.qcard small{color:var(--acc);font-weight:800}.qcard .t{font-family:var(--head);font-size:clamp(22px,6vw,28px);line-height:1.2;margin-top:6px;text-wrap:balance}
+.inp{display:flex;gap:10px;align-items:center}.inp input{font-size:22px!important;text-align:center;font-weight:800}
+.unit{color:var(--soft);font-weight:700;white-space:nowrap}
+.answer{text-align:center;margin:8px 0}.answer b{font-family:var(--head);font-weight:400;font-size:46px;color:var(--ans);display:block;line-height:1}
+.ladder{display:grid;gap:8px}.lrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#ffffff0c;border:1px solid var(--line)}
+.lrow.p3{border-color:var(--acc);background:#ffb0201c}.lrow .g{font-weight:800;font-variant-numeric:tabular-nums}.lrow .d{color:var(--soft);font-size:13px;white-space:nowrap}.lrow .pt{font-family:var(--head);color:var(--acc);font-size:20px;min-width:2.2em;text-align:right}
+.status-line{color:var(--soft);text-align:center;margin:10px 0}
+</style></head>
+<body>
+<main id="app"></main>
+<div class="dock hide" id="dock"><div></div></div>
+<script src="../lib/prompts.js"></script>
+<script src="../lib/party.js"></script>
+<script>
+{
+const E=PROMPTS.estimate,fmt=n=>Number(n).toLocaleString('de-DE',{maximumFractionDigits:3});
+const act=G=>G.players.filter(p=>!p.left).map(p=>p.id);
+function nextQ(G){G.qi++;if(G.qi>=G.qs.length){G.ph='over';return}G.g={};G.sub='guess';G.pts=null}
+function reveal(G){G.sub='reveal';const ans=G.qs[G.qi][1];const rows=Object.entries(G.g).map(([id,g])=>({id,g,d:Math.abs(g-ans)})).sort((a,b)=>a.d-b.d);
+  const ds=[...new Set(rows.map(r=>r.d))];G.pts={};rows.forEach(r=>{const rank=ds.indexOf(r.d);const p=rank===0?3:rank===1?2:rank===2?1:0;G.pts[r.id]=p;G.score[r.id]=(G.score[r.id]||0)+p})}
+Party({id:'schaetzen',title:'Schätzfragen',sub:'Wie hoch, wie viele, wann? Jeder tippt geheim seine Schätzung – wer am nächsten dran ist, bekommt die meisten Punkte. 2–12 Spieler.',min:2,max:12,lateJoin:true,
+  options:[{k:'n',label:'Anzahl Fragen',def:10,choices:[[5,'5'],[10,'10'],[15,'15'],[20,'20']]}],
+  rules:`<p>Eine Frage, jeder gibt geheim eine Zahl ein. Wenn alle getippt haben, wird aufgelöst: Am nächsten dran = 3 Punkte, Zweitnächster = 2, Dritter = 1. Gleich nah = gleich viele Punkte.</p>`,
+  start(G){G.qs=shuffle(E.slice()).slice(0,G.opts.n);G.qi=-1;G.score={};nextQ(G)},
+  act(G,from,a){
+    if(a.t==='guess'&&G.sub==='guess'){const n=Number(a.n);if(!isFinite(n)||Math.abs(n)>1e12)return'Bitte eine Zahl eingeben';G.g[from]=n;if(act(G).every(id=>id in G.g))reveal(G);return}
+    if(a.t==='reveal'&&G.sub==='guess'&&from===G.players[0].id){if(!Object.keys(G.g).length)return'Noch niemand hat getippt';reveal(G);return}
+    if(a.t==='next'&&G.sub==='reveal'&&from===G.players[0].id){nextQ(G);return}},
+  onLeave(G,id){delete G.g[id];if(G.sub==='guess'&&act(G).length&&act(G).every(x=>x in G.g))reveal(G)},
+  view(G,id){const q=G.qs[Math.min(G.qi,G.qs.length-1)],rev=G.sub==='reveal';return{ph:G.ph,sub:G.sub,qi:G.qi,n:G.qs.length,q:q[0],unit:q[2],ans:rev||G.ph==='over'?q[1]:null,
+    mine:G.g[id],count:Object.keys(G.g).length,total:act(G).length,guesses:rev?G.g:null,pts:G.pts,score:G.score,ids:act(G)}},
+  render(v,el,api){const me=api.me,nmv=id=>esc(api.P(id)?.n||'?');
+    const old=el.querySelector('#num'),keep=old?{v:old.value,f:document.activeElement===old}:null;
+    const k=v.qi+v.sub;if(window._k!==k){window._k=k;if(v.sub==='reveal'){sfx('reveal');if(v.pts&&v.pts[me]===3)FX.burst({n:110})}else sfx('pop')}
+    const sc=`<div class="card"><h2>Punkte</h2><table>${v.ids.slice().sort((a,b)=>(v.score[b]||0)-(v.score[a]||0)).map(id=>`<tr><td>${nmv(id)}${id===me?' (du)':''}</td><td class="n">${v.score[id]||0}</td></tr>`).join('')}</table></div>`;
+    if(v.ph==='over'){const top=Math.max(0,...v.ids.map(id=>v.score[id]||0)),ws=v.ids.filter(id=>(v.score[id]||0)===top);
+      if(window._ov!==v.qi){window._ov=v.qi;if(ws.includes(me))FX.confetti();sfx('win')}
+      el.innerHTML=`<div class="qcard"><small>Spiel vorbei</small><div class="t">${ws.length>1?'Gleichstand: '+ws.map(nmv).join(' & '):ws[0]===me?'🏆 Du hast gewonnen!':nmv(ws[0])+' hat gewonnen!'}</div></div>${sc}`;
+      api.dock(api.isHost?'<button class="pri" id="again">Neues Spiel</button>':'');const a=document.querySelector('#again');if(a)a.onclick=()=>api.toLobby();return}
+    let body='';
+    if(v.sub==='guess')body=`<div class="card"><label for="num">Deine Schätzung${v.unit?' ('+esc(v.unit)+')':''}</label><div class="inp"><input type="text" id="num" inputmode="decimal" autocomplete="off" placeholder="Zahl" value="${v.mine!==undefined?esc(String(v.mine).replace('.',',')):''}"><button class="pri" id="send">${v.mine!==undefined?'Ändern':'Tippen'}</button></div>
+      <p class="status-line">${v.count} von ${v.total} haben getippt${v.mine!==undefined?' · deine Schätzung: '+fmt(v.mine):''}</p></div>`;
+    else{const rows=Object.entries(v.guesses).map(([id,g])=>({id,g,d:Math.abs(g-v.ans)})).sort((a,b)=>a.d-b.d);
+      body=`<div class="answer"><span class="status">Richtige Antwort</span><b>${fmt(v.ans)} ${esc(v.unit)}</b></div><div class="ladder">${rows.map(r=>`<div class="lrow${v.pts[r.id]===3?' p3':''}"><span>${nmv(r.id)}${r.id===me?' (du)':''}</span><span class="g">${fmt(r.g)} <span class="d">±${fmt(r.d)}</span></span><span class="pt">+${v.pts[r.id]||0}</span></div>`).join('')}</div>`}
+    el.innerHTML=`<div class="qcard"><small>Frage ${v.qi+1} von ${v.n}</small><div class="t">${esc(v.q)}</div></div>${body}${sc}`;
+    const inp=el.querySelector('#num');if(inp&&keep){inp.value=keep.v;if(keep.f)inp.focus()}
+    const send=()=>{let raw=inp.value.trim().replace(/\s/g,'');if(raw.includes(','))raw=raw.replace(/\./g,'').replace(',','.');else if(/^\d+\.\d{3}(\.\d{3})*$/.test(raw))raw=raw.replace(/\./g,'');if(!raw)return;sfx('click');api.act({t:'guess',n:Number(raw)})};
+    const sb=el.querySelector('#send');if(sb)sb.onclick=send;if(inp)inp.onkeydown=e=>{if(e.key==='Enter')send()};
+    if(api.isHost)api.dock(v.sub==='reveal'?`<button class="pri" id="next">${v.qi+1<v.n?'Nächste Frage':'Ergebnis'}</button>`:`<button id="rev">Jetzt auflösen</button>`);else api.dock('');
+    const q=s=>document.querySelector(s);if(q('#next'))q('#next').onclick=()=>api.act({t:'next'});if(q('#rev'))q('#rev').onclick=()=>api.act({t:'reveal'});
+  }});
+}
+</script>
+</body>
+</html>

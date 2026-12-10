@@ -55,3 +55,12 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @keyframes shake{20%{transform:translate(-6px,2px) rotate(-1deg)}40%{transform:translate(6px,-2px) rotate(1deg)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,0)}}
 @media (prefers-reduced-motion:reduce){.fan .slot,.fan .slot::after{transition:none}.shake,.fan .slot.no{animation:none}}
 #fx-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+
+.ava{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:17px;color:#111;flex:none;
+  background:radial-gradient(circle at 35% 30%,#ffffffaa,transparent 45%),var(--pc);box-shadow:0 3px 0 #0005,inset 0 -3px 0 #0003}
+.pin{animation:pin .45s cubic-bezier(.2,.8,.2,1) backwards}@keyframes pin{from{opacity:0;transform:translateX(-14px)}}
+.card{box-shadow:0 1px 0 #ffffff10 inset,0 10px 24px #0004}
+button{transition:transform .12s,filter .15s}button:active:not(:disabled){transform:scale(.96)}
+button.pri{box-shadow:0 3px 0 #0004,0 8px 18px #0003}
+h1{text-shadow:0 3px 0 #0004}
+@media (prefers-reduced-motion:reduce){.pin{animation:none}}

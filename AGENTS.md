@@ -13,7 +13,7 @@ Multiplayer-Browserspiele für Freunde. Jeder spielt auf seinem eigenen Handy: e
 index.html            Menü / Startseite mit allen Spielen (Kacheln)
 lib/party.js          Gemeinsame Multiplayer-Basis (Start, Lobby, Host-Logik, PeerJS, Sounds)
 lib/party.css         Gemeinsames Grund-Styling (Variablen setzt jede Spielseite selbst)
-lib/prompts.js        Fragen/Aufgaben-Pool: Wahrheit oder Pflicht, Wer würde eher, Imposter-Wörter
+lib/prompts.js        Inhalte: Wahrheit/Pflicht (inkl. Strip-Stufen), Wer würde eher, Imposter, Ich hab noch nie, Activity-Begriffe, Schätzfragen
 farbwechsel/          Kartenspiel nach UNO-Regeln          (nutzt lib/party.js)
 hellseher/            Stich-Ansage-Spiel nach Wizard-Regeln (nutzt lib/party.js)
 hellseher/cards.js    Illustrierte Kartenbilder als SVG (eigene Zeichnungen)
@@ -21,6 +21,9 @@ wop/                  Wahrheit oder Pflicht                (nutzt lib/party.js)
 flasche/              Flaschendrehen                       (nutzt lib/party.js)
 wer-wuerde-eher/      Wer würde eher?                      (nutzt lib/party.js)
 imposter/             Imposter / Wortspion                 (nutzt lib/party.js)
+ich-hab-noch-nie/     Ich hab noch nie                     (nutzt lib/party.js)
+activity/             Activity: Erklären/Pantomime/Zeichnen (nutzt lib/party.js)
+schaetzen/            Schätzfragen                         (nutzt lib/party.js)
 stadtlandfluss/       Stadt Land Fluss   (ALT: eigene Netzwerk-Logik, „presence“-Stil, lädt party.js nur für sfx)
 schiffe/              Schiffe versenken  (ALT: eigene Netzwerk-Logik, lädt party.js nur für sfx)
 tools/fakepeer.js     PeerJS-Ersatz für Tests (BroadcastChannel zwischen Tabs)
@@ -95,4 +98,5 @@ sed -n '/<script>/,/<\/script>/p' farbwechsel/index.html | sed '1d;$d' > /tmp/x.
 - Wiederbeitritt nach Verbindungsabbruch (Spieler-ID in localStorage merken und Zustand neu zuordnen).
 - Host-Wechsel, wenn der Host die Seite schließt.
 - Eigener TURN-Server oder Fallback für mobile Netze.
-- Mehr Inhalte in `lib/prompts.js`; weitere Spiele (z. B. Activity/Pantomime, Quiz, Werwolf).
+- Mehr Inhalte in `lib/prompts.js`; weitere Spiele (z. B. Werwolf, Quiz mit Kategorien).
+- Schätzfragen: nur zeitlose Fakten verwenden (keine aktuellen Rekorde/Titel, die sich ändern können).

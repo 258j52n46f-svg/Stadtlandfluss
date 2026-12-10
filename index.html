@@ -41,7 +41,7 @@ a.box:hover,a.box:focus-visible{transform:translateY(-3px)}a.box:focus-visible{o
 .fw span{position:absolute;bottom:22px;left:50%;width:62px;height:92px;border-radius:9px;border:3px solid #fff;display:grid;place-items:center;font:400 34px/1 'Lilita One',sans-serif;color:#fff;box-shadow:0 4px 10px #0008;transform-origin:50% 140%}
 /* hellseher lid */
 .hs{background:radial-gradient(circle at 50% 40%,#2b2360,#110e22)}
-.hs span{position:absolute;top:24px;width:66px;height:96px;border-radius:9px;border:2px solid #e9c46a;display:grid;place-items:center;font:800 34px/1 serif;box-shadow:0 4px 12px #0009}
+.hs span{position:absolute;top:24px;width:66px;height:96px;border-radius:9px;border:2px solid #e9c46a;overflow:hidden;box-shadow:0 4px 12px #0009}.hs span svg{width:100%;height:100%;display:block}
 .grp{font-family:'Lilita One',sans-serif;font-weight:400;font-size:24px;margin:28px 0 12px}
 .wop{background:radial-gradient(circle at 50% 60%,#3d1660,#160b24)}
 .wop span{position:absolute;top:26px;width:92px;height:104px;border-radius:14px;display:grid;place-items:center;font:400 22px/1.05 'Lilita One',sans-serif;text-align:center;color:#14081f;box-shadow:0 6px 16px #0009}
@@ -53,12 +53,31 @@ a.box:hover,a.box:focus-visible{transform:translateY(-3px)}a.box:focus-visible{o
 .wwe i{position:absolute;bottom:16px;height:14px;border-radius:999px;background:#ffd23f}
 .imp{background:radial-gradient(circle at 50% 30%,#2a1418,#111114)}
 .imp span{position:absolute;top:22px;width:70px;height:100px;border-radius:12px;display:grid;place-items:center;font:400 30px/1 'Black Ops One',sans-serif;box-shadow:0 6px 14px #000a}
+.nh{background:radial-gradient(circle at 50% 30%,#124449,#071a1c)}
+.nh b{position:absolute;left:50%;top:26px;transform:translateX(-50%) rotate(-2deg);border:3px solid #ff8a3d;border-radius:14px;padding:12px 16px;font:400 21px/1.1 'Lilita One',sans-serif;color:#fff;white-space:nowrap;box-shadow:0 0 18px #ff8a3d88,inset 0 0 12px #ff8a3d44;text-shadow:0 0 10px #ff8a3d}
+.nh i{position:absolute;bottom:14px;width:18px;height:30px;border-radius:3px 3px 6px 6px;background:linear-gradient(#b6f23a 0 55%,#ffffff22 55%);border:2px solid #ffffff55}
+.ac{background:radial-gradient(circle at 50% 20%,#3a2a8a,#160f33)}
+.ac .ring{position:absolute;left:22px;top:22px;width:104px;height:104px;border-radius:50%;background:conic-gradient(#ffd23f 0 70%,#ffffff1a 70%);display:grid;place-items:center}
+.ac .ring::after{content:"42";position:absolute;inset:12px;border-radius:50%;background:#160f33;display:grid;place-items:center;font:400 34px/1 'Lilita One',sans-serif;color:#fff}
+.ac span{position:absolute;right:18px;top:40px;background:linear-gradient(160deg,#fff7d0,#ffd23f);color:#221800;border-radius:14px;padding:16px 14px;font:400 22px/1 'Lilita One',sans-serif;transform:rotate(5deg);box-shadow:0 8px 18px #0009}
+.sz{background:radial-gradient(circle at 50% 20%,#12406a,#081a2a)}
+.sz b{position:absolute;left:50%;top:20px;transform:translateX(-50%);font:400 50px/1 'Lilita One',sans-serif;color:#5fe0a0;text-shadow:0 4px 0 #0006}
+.sz i{position:absolute;bottom:22px;height:10px;border-radius:999px;background:#ffb020}
+.sz em{position:absolute;bottom:14px;width:4px;height:26px;background:#5fe0a0;border-radius:2px}
+a.box{transform-style:preserve-3d;will-change:transform}
+a.box .art>*{transition:transform .3s}
+a.box:hover .art>*,a.box.tilt .art>*{transform-origin:50% 50%}
+@keyframes rise{from{opacity:0;transform:translateY(24px) rotateX(18deg)}}
+a.box{animation:rise .6s cubic-bezier(.2,.8,.2,1) backwards}
+h1 span{display:inline-block;background:linear-gradient(90deg,#ffd166,#ff4d6d,#c39bff,#5fe0a0,#ffd166);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hue 8s linear infinite}
+@keyframes hue{to{background-position:300% 0}}
+@media (prefers-reduced-motion:reduce){a.box,h1 span{animation:none}}
 .foot{color:var(--soft);font-size:14px;margin-top:24px}
 </style></head>
 <body>
 <main>
-  <h1>Spieleabend</h1>
-  <p class="sub">Such dir ein Spiel aus. Jeder spielt auf seinem eigenen Handy: einer erstellt das Spiel, die anderen treten mit dem Code bei. Kein Login nötig.</p>
+  <h1><span>Spieleabend</span></h1>
+  <p class="sub">11 Spiele für euren Abend. Such dir eins aus. Jeder spielt auf seinem eigenen Handy: einer erstellt das Spiel, die anderen treten mit dem Code bei. Kein Login nötig.</p>
   <h2 class="grp">Party</h2>
   <div class="grid">
     <a class="box" href="wop/">
@@ -77,6 +96,18 @@ a.box:hover,a.box:focus-visible{transform:translateY(-3px)}a.box:focus-visible{o
     <a class="box" href="imposter/">
       <div class="art imp" aria-hidden="true"><span style="left:calc(50% - 118px);background:#efe6d2;color:#1b1b1b;transform:rotate(-8deg)">Zoo</span><span style="left:calc(50% - 35px);background:linear-gradient(160deg,#a3121f,#5d0a12);color:#fff;top:14px">?</span><span style="left:calc(50% + 48px);background:#efe6d2;color:#1b1b1b;transform:rotate(8deg)">Zoo</span></div>
       <div class="txt"><h2>Imposter</h2><p>Einer kennt das geheime Wort nicht. Wer ist es?</p><span class="tag">3–10 Spieler</span></div>
+    </a>
+    <a class="box" href="ich-hab-noch-nie/">
+      <div class="art nh" aria-hidden="true"><b>Ich hab noch nie …</b><i style="left:26%"></i><i style="left:40%"></i><i style="left:54%;background:linear-gradient(#ffffff22 0 100%)"></i><i style="left:68%"></i></div>
+      <div class="txt"><h2>Ich hab noch nie</h2><p>Geheim abstimmen, dann wird aufgedeckt, wer es schon getan hat.</p><span class="tag">2–12 · Spicy 18+ wählbar</span></div>
+    </a>
+    <a class="box" href="activity/">
+      <div class="art ac" aria-hidden="true"><div class="ring"></div><span>Pantomime</span></div>
+      <div class="txt"><h2>Activity</h2><p>Erklären, Pantomime oder Zeichnen gegen die Uhr.</p><span class="tag">3–12 · Spicy 18+ wählbar</span></div>
+    </a>
+    <a class="box" href="schaetzen/">
+      <div class="art sz" aria-hidden="true"><b>8.849 m</b><i style="left:10%;width:80%;background:#ffffff22"></i><em style="left:30%;background:#ff4d6d"></em><em style="left:58%"></em><em style="left:72%;background:#7ec8ff"></em></div>
+      <div class="txt"><h2>Schätzfragen</h2><p>Wie hoch, wie viele, wann? Wer am nächsten dran ist, gewinnt.</p><span class="tag">2–12 Spieler</span></div>
     </a>
   </div>
   <h2 class="grp">Klassiker &amp; Kartenspiele</h2>
@@ -105,14 +136,22 @@ a.box:hover,a.box:focus-visible{transform:translateY(-3px)}a.box:focus-visible{o
       <div class="txt"><h2>Farbwechsel</h2><p>Originalregeln wie UNO: Letzte Karte rufen, Zieh vier anzweifeln, bis 500 Punkte.</p><span class="tag">2–10 Spieler</span></div>
     </a>
     <a class="box" href="hellseher/">
-      <div class="art hs" aria-hidden="true">
-        <span style="left:calc(50% - 100px);background:#fbf6e9;color:#d64545;transform:rotate(-12deg)">12</span>
-        <span style="left:calc(50% - 33px);background:radial-gradient(circle at 50% 40%,#6d4bd1,#2a1b66);color:#ffe9a8;top:16px">✦</span>
-        <span style="left:calc(50% + 34px);background:#fbf6e9;color:#3a7bd5;transform:rotate(12deg)">9</span></div>
+      <div class="art hs" aria-hidden="true"><span data-hs="b" style="left:calc(50% - 100px);transform:rotate(-12deg)"></span><span data-hs="z" style="left:calc(50% - 33px);top:16px"></span><span data-hs="r" style="left:calc(50% + 34px);transform:rotate(12deg)"></span></div>
       <div class="txt"><h2>Hellseher</h2><p>Originalregeln wie Wizard – mit illustrierten Karten: Ritter, Drachen, Druiden, Pharaonen.</p><span class="tag">3–6 Spieler</span></div>
     </a>
   </div>
   <p class="foot">Tipp: Der Host sollte die Seite während des Spiels offen lassen. Am stabilsten läuft es, wenn alle im selben WLAN sind.</p>
 </main>
+<script src="hellseher/cards.js"></script>
+<script>
+{if(window.HS_ART){document.body.insertAdjacentHTML('afterbegin',HS_DEFS);document.querySelectorAll('[data-hs]').forEach(e=>e.innerHTML=`<svg viewBox="0 0 100 145" preserveAspectRatio="xMidYMid slice">${HS_ART[e.dataset.hs]}</svg>`)}}
+</script>
+<script>
+{const boxes=[...document.querySelectorAll('a.box')];boxes.forEach((b,i)=>b.style.animationDelay=(i*.06)+'s');
+ const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!rm)boxes.forEach(b=>{b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+   b.style.transform=`perspective(700px) rotateY(${x*10}deg) rotateX(${-y*10}deg) translateY(-3px)`;b.style.transition='transform .08s'});
+  b.addEventListener('pointerleave',()=>{b.style.transform='';b.style.transition='transform .4s'})});}
+</script>
 </body>
 </html>

@@ -13,6 +13,9 @@ SEL={
  'wop':['[data-k]','#rr','#done','#skip'],
  'flasche':['#spin','[data-k]','#done'],
  'wer-wuerde-eher':['[data-id]:not(.on):not([disabled])','#next'],
+ 'ich-hab-noch-nie':['[data-y]','#next'],
+ 'activity':['#go','[data-by]','#stop','#skip','#next'],
+ 'schaetzen':['#send','#next','#again'],
  'imposter':['[data-g]','[data-v]:not([disabled]):not(.on)','#sv','#nx'],
 }[game]
 OPT={'farbwechsel':[('goal','200'),('stack','ja')],'hellseher':[('len','kurz')]}.get(game,[])
@@ -40,6 +43,7 @@ try:
             pg=pages[i]
             if pg.locator(".banner",has_text="gewonnen").count() or pg.locator(".banner",has_text="Gleichstand").count(): done=True;break
             if game=='imposter' and pg.locator('#sec').count() and random.random()<.3: pg.locator('#sec').evaluate("e=>e.click()")
+            if pg.locator('#num').count(): pg.locator('#num').fill(str(random.randint(1,3000)))
             for sel in SEL:
                 loc=pg.locator(sel)
                 if loc.count():
