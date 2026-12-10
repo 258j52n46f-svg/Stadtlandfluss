@@ -218,3 +218,4 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft
 .bgfx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .bgfx i,.bgfx b,.bgfx s,.bgfx u{position:absolute;display:block;text-decoration:none}
 @media (prefers-reduced-motion:reduce){.bgfx *{animation:none!important}}
+.musicbtn{background:#0008;color:#fff;border:1px solid #ffffff33}
