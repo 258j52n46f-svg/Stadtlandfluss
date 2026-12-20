@@ -81,7 +81,7 @@ Bots: Spieler mit `bot:true` und ID `bot-…`. Der Host fragt nach jedem Update 
 2. **Host-Validierung:** Jede Aktion in `act()` prüfen: Ist der Spieler dran, ist der Zug erlaubt, existiert die Karte? Nie dem Client vertrauen.
 3. **Mobil zuerst:** Buttons mindestens 44 px hoch, Eingaben 16 px+, nichts darf breiter als 360 px werden. Aktionen gehören in die untere Leiste (`api.dock`).
 4. **Marken:** Keine geschützten Namen, Logos oder Originalgrafiken (UNO, Wizard, Star Wars usw.). Die Regeln dürfen gleich sein, Name und Design bleiben eigen.
-5. **Spicy-Inhalte** in `lib/prompts.js` und `lib/prompts-mehr.js` bleiben flirtend, aber nicht explizit, und immer freiwillig („Kneifen“ ist immer möglich).
+5. **Spicy-Inhalte** in `lib/prompts.js` und `lib/prompts-mehr.js` bleiben flirtend; Sex darf Thema sein, aber ohne grafische Beschreibungen, und alles ist immer freiwillig („Kneifen“ ist immer möglich).
 6. Menü-Kachel in `index.html` ergänzen, wenn ein neues Spiel dazukommt (Ordner + `href` + kleine Illustration + Spieleranzahl).
 7. Pfade relativ halten (`../lib/party.js`), damit es unter `/Stadtlandfluss/` funktioniert.
 
