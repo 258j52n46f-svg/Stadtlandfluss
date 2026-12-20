@@ -28,6 +28,7 @@ stadtlandfluss/       Stadt Land Fluss   (ALT: eigene Netzwerk-Logik, „presenc
 schiffe/              Schiffe versenken  (ALT: eigene Netzwerk-Logik, lädt party.js nur für sfx)
 tools/fakepeer.js     PeerJS-Ersatz für Tests (BroadcastChannel zwischen Tabs)
 tools/smoke_test.py   Automatischer Mehrspieler-Test mit Playwright
+tools/bot_test.py     Automatischer Solo-Test gegen Bots
 ```
 
 Jede Spielseite ist **eine** `index.html` mit Inline-CSS und Inline-JS. Keine Frameworks, kein npm, kein Bundler. Externe Skripte nur: PeerJS von unpkg (`peerjs@1.5.4`) und Google Fonts.
@@ -58,6 +59,7 @@ Party({
   onLeave(G, id, ctx) {}, onJoin(G, id, ctx) {},
   bot(G, id) { return null },   // optional: Computergegner. Gibt die nächste Aktion für Bot `id` zurück (oder null). Dann zeigt die Lobby „+ Bot hinzufügen“.
   botDelay: 900,                // optional: Bedenkzeit der Bots in ms
+  botNote: 'Text',              // optional: Hinweis zu den Bots in der Lobby
 });
 ```
 
@@ -69,7 +71,7 @@ Party({
 - Effekte (`window.FX`): `FX.hand(box, [{id,html,ok}], onPlay, {dim,hint,why})` zeichnet die 3D-Kartenhand als Fächer (1. Tippen hebt an, 2. Tippen spielt aus, Karte fliegt auf den Tisch); `FX.land(el, key, from, cardId)` lässt eine Tischkarte einfliegen; `FX.resetHand(true)` vor einer neuen Runde (Austeil-Animation); `FX.confetti()`, `FX.burst({n,x,y,spark,colors})`, `FX.shake(el)`. Klasse `table3d` kippt einen Tischbereich perspektivisch.
 - 3D-Spieltisch: `<div class="scene"><div class="felt">…</div>${FX.seats(others)}</div>` – `others` im Uhrzeigersinn ab links `[{id,n,c,count,on,out,tag}]`, Sitze tragen `data-seat`. `FX.fly(html, fromRect, toRect, {d,delay,r0,r1,fade1})` lässt eine Karte als Overlay fliegen (z. B. vom Sitz auf den Stapel); `FX.takeFly()` liefert die Startposition der zuletzt aus der Hand gespielten Karte. Farben des Tisches über `--felt1 --felt2 --rim --rim2 --back`.
 
-Bots: Spieler mit `bot:true` und ID `bot-…`. Der Host fragt nach jedem Update `cfg.bot(G,id)` und führt die Aktion verzögert über dieselbe `act()`-Validierung aus. Bots gibt es in Farbwechsel, Hellseher, Schätzfragen und (eigene Logik) Schiffe versenken.
+Bots: Spieler mit `bot:true` und ID `bot-…`. Der Host fragt nach jedem Update `cfg.bot(G,id)` und führt die Aktion verzögert über dieselbe `act()`-Validierung aus. Eine Bot-Aktion darf `_w` (eigene Wartezeit in ms) und `_k` (Schlüssel der Situation; ändert er sich, wird neu geplant) enthalten. Bots gibt es in allen Spielen außer Stadt Land Fluss (Schiffe versenken hat eigene Logik). In Imposter und Activity sind sie nur zum Testen gedacht.
 
 ## Regeln für Änderungen
 
@@ -88,6 +90,7 @@ pip install playwright && playwright install chromium
 python3 tools/smoke_test.py farbwechsel 4 1500     # Spielordner, Spieleranzahl, Iterationen
 python3 tools/smoke_test.py hellseher 3 3000
 python3 tools/smoke_test.py wop 4 80
+python3 tools/bot_test.py flasche 3 60             # allein gegen Bots: Spielordner, Anzahl Bots, Sekunden
 ```
 
 Das Skript startet einen lokalen Server, ersetzt PeerJS durch `tools/fakepeer.js`, öffnet mehrere Tabs, tritt dem Spiel bei und klickt zufällige gültige Aktionen. Ausgabe: ob das Spiel zu Ende kam und alle JavaScript-Fehler (`ERRORS: []` = gut). Screenshots landen in `/tmp/smoke_<spiel>_*.png`. Für neue Spiele die Klick-Selektoren oben im Skript (`SEL`) ergänzen.

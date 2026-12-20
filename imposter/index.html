@@ -69,6 +69,12 @@ Party({id:'imposter',music:'noir',hero:`<div class="heroart"><div style="width:7
       if(a.w===G.word){G.score[G.imp]=(G.score[G.imp]||0)+1;G.log=nm(G,G.imp)+' hat das Wort erraten und gewinnt trotzdem (+1)!'}
       else{act(G).filter(id=>id!==G.imp).forEach(id=>G.score[id]=(G.score[id]||0)+1);G.log=nm(G,G.imp)+' tippt „'+a.w+'“ – falsch! Alle anderen bekommen +1.'}return}
     if(a.t==='next'&&host&&G.sub==='result'){round(G);return}},
+  botDelay:600,botNote:'Nur zum Testen: Bots schauen ihre Karte an, stimmen zufällig ab und raten – Hinweis-Wörter sagen können sie nicht.',
+  bot(G,id){const pick=l=>l[Math.floor(Math.random()*l.length)];
+    if(G.sub==='cards')return G.seen[id]?null:{t:'seen'};
+    if(G.sub==='vote')return G.votes[id]?null:{t:'vote',id:pick(act(G).filter(x=>x!==id))};
+    if(G.sub==='guess'&&G.imp===id)return{t:'guess',w:pick(G.choices),_k:'g'+G.n,_w:3000};
+    return null},
   onLeave(G,id){if(id===G.imp&&G.sub!=='result'){G.sub='result';G.log='Der Imposter hat das Spiel verlassen.';return}delete G.votes[id];if(G.sub==='vote'&&act(G).every(x=>G.votes[x]))tally(G)},
   view(G,id){const mine=id===G.imp?{imp:true,cat:G.opts.hint==='ja'?G.cat:''}:{imp:false,cat:G.cat,word:G.word};const fin=G.sub==='result';
     return{sub:G.sub,n:G.n,mine,starter:G.starter,seen:Object.keys(G.seen),ids:act(G),myVote:G.votes[id]||'',vcount:Object.keys(G.votes).length,log:G.log,score:G.score,

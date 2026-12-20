@@ -60,6 +60,13 @@ Party({id:'activity',music:'show',hero:`<div class="heroart"><div style="margin-
   rules:`<p>Reihum ist einer dran. Nur er sieht die Begriffe auf seinem Handy und stellt sie dar – je nach Modus durch <b>Erklären</b>, <b>Pantomime</b> oder <b>Zeichnen</b> (auf Papier). Die anderen rufen ihre Tipps. Wer richtig rät, wird angetippt: Er und der Darsteller bekommen je einen Punkt. Dann kommt sofort der nächste Begriff – bis die Zeit abläuft.</p>`,
   start(G){G.order=G.players.map(p=>p.id);G.turn=Math.floor(Math.random()*G.order.length)-1;G.used=[];G.score={};G.order.forEach(id=>G.score[id]=0);nextTurn(G)},
   onJoin(G,id){G.order.push(id);G.score[id]=0},
+  botNote:'Nur zum Testen: Bots spielen ihren Zug automatisch durch und die Punkte sind zufällig. Wenn du dran bist, tippst du selbst an, wer es erraten hat.',
+  bot(G,id){if(cur(G)!==id)return null;const k=[G.sub,G.turn,G.words.length].join('|');
+    if(G.sub==='ready')return{t:'go',_k:k,_w:2000};
+    if(G.sub==='run'){if(G.words.length>=4)return{t:'stop',_k:k,_w:800};const o=act(G).filter(x=>x!==id);
+      return Math.random()<.2||!o.length?{t:'skip',_k:k,_w:2500}:{t:'got',by:o[Math.floor(Math.random()*o.length)],_k:k,_w:2500}}
+    if(G.sub==='result')return{t:'next',_k:k,_w:5000};
+    return null},
   onLeave(G,id,ctx){if(cur(G)===id&&act(G).length)nextTurn(G)},
   act(G,from,a,ctx){const c=cur(G),host=from===G.players[0].id;
     if(a.t==='go'&&G.sub==='ready'){if(from!==c&&!host)return;G.sub='run';G.end=Date.now()+G.opts.time*1000;newWord(G);const tk=G.end;ctx.later(()=>{if(G.sub==='run'&&G.end===tk){G.sub='result'}},G.opts.time*1000+300);return}

@@ -55,6 +55,8 @@ Party({id:'wwe',music:'show',hero:`<div class="heroart"><div style="margin-left:
       if(act(G).every(id=>G.votes[id]))reveal(G);return}
     if(a.t==='reveal'&&G.sub==='vote'&&from===G.players[0].id){if(!Object.keys(G.votes).length)return'Noch keine Stimmen';reveal(G);return}
     if(a.t==='next'&&G.sub==='reveal'&&from===G.players[0].id){nextQ(G);return}},
+  botDelay:500,
+  bot(G,id){if(G.sub!=='vote'||G.votes[id])return null;const c=act(G).filter(x=>x!==id||G.opts.self!=='nein');return c.length?{t:'vote',id:c[Math.floor(Math.random()*c.length)]}:null},
   onLeave(G,id){delete G.votes[id];if(G.sub==='vote'&&act(G).length&&act(G).every(x=>G.votes[x]))reveal(G)},
   view(G,id){return{sub:G.sub,q:G.q,n:G.n,mine:G.votes[id]||'',count:Object.keys(G.votes).length,total:act(G).length,voted:Object.keys(G.votes),tally:G.sub==='reveal'?G.tally:null,titles:G.titles,ids:act(G),self:G.opts.self}},
   render(v,el,api){const me=api.me;

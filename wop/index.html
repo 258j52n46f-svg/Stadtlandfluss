@@ -73,6 +73,11 @@ Party({id:'wop',music:'club',hero:`<div class="heroart"><div style="width:96px;h
     {k:'strafe',label:'Wer kneift …',def:'punkt',choices:[['punkt','Strafpunkt'],['schluck','Schluck trinken'],['keine','Keine Strafe']]}],
   rules:`<p>Wer dran ist, wählt <b>Wahrheit</b> (Frage ehrlich beantworten) oder <b>Pflicht</b> (Aufgabe erledigen). Einmal pro Zug darf man die Karte tauschen. Wer kneift, bekommt die eingestellte Strafe. Dann ist der Nächste dran.</p>`,
   start(G){G.order=G.players.map(p=>p.id);G.turn=Math.floor(Math.random()*G.order.length);G.sub='choose';G.card=null;G.used=[];G.stats={};G.order.forEach(id=>G.stats[id]={d:0,s:0});G.reroll=false;G.log=nm(G,cur(G))+' fängt an.'},
+  botNote:'Bots wählen und erledigen ihre Karten von selbst. Karten von Bots bleiben ca. 6 Sekunden stehen – mit „Erledigt“ geht es schneller weiter.',
+  bot(G,id){if(cur(G)!==id)return null;const k=[G.sub,G.turn,G.card&&G.card.id].join('|');
+    if(G.sub==='choose')return{t:'pick',k:Math.random()<.5?'w':'p',_k:k,_w:1500};
+    if(G.sub==='show'&&G.card){const r=Math.random();return{t:G.card.strip&&r<.2?'notworn':r>.85?'skip':'done',_k:k,_w:6000}}
+    return null},
   onJoin(G,id){G.order.push(id);G.stats[id]={d:0,s:0}},
   onLeave(G,id){if(act(G).length<1)return;if(cur(G)===id){G.sub='choose';G.card=null;G.reroll=false;nextTurn(G)}},
   act(G,from,a){const c=cur(G);const allowed=from===c||from===G.players[0].id;if(!allowed)return'Gerade ist '+nm(G,c)+' dran';

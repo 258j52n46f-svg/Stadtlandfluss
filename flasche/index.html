@@ -38,6 +38,8 @@
 .bgfx b{left:50%;top:0;width:2px;height:12vh;background:#0008;margin-left:-1px}
 .bgfx b::after{content:"";position:absolute;left:-26px;top:12vh;width:54px;height:28px;border-radius:30px 30px 6px 6px;background:linear-gradient(#3a2a1a,#20150c);box-shadow:0 10px 30px 10px #ffcf8a33}
 @keyframes sway{to{transform:translateX(4vw)}}
+
+.circle .seat{max-width:108px;text-align:center;line-height:1.25}
 </style></head>
 <body>
 <div class="bgfx" aria-hidden="true"><i></i><b></b></div>
@@ -67,6 +69,12 @@ Party({id:'flasche',music:'warm',hero:`<div class="heroart"><svg viewBox="0 0 60
     {k:'mode',label:'Was passiert?',def:'wop',choices:[['wop','Getroffener wählt Wahrheit oder Pflicht'],['w','Immer Wahrheit'],['p','Immer Pflicht']]}],
   rules:`<p>Wer an der Reihe ist, dreht die Flasche. Auf wen sie zeigt, der muss eine Wahrheit beantworten oder eine Pflicht erfüllen. Danach dreht der Getroffene als Nächstes.</p>`,
   start(G){G.order=G.players.map(p=>p.id);G.spinner=G.order[Math.floor(Math.random()*G.order.length)];G.target='';G.angle=0;G.sub='spin';G.card=null;G.used=[];G.log=nm(G,G.spinner)+' dreht zuerst.'},
+  botNote:'Bots wählen und erledigen ihre Karten von selbst. Karten von Bots bleiben ca. 6 Sekunden stehen – mit „Erledigt“ geht es schneller weiter.',
+  bot(G,id){const k=[G.sub,G.spinner,G.target,G.card&&G.card.id].join('|');
+    if(G.sub==='spin'&&G.spinner===id)return{t:'spin',_k:k,_w:1500};
+    if(G.sub==='choose'&&G.target===id)return{t:'pick',k:Math.random()<.5?'w':'p',_k:k,_w:1500};
+    if(G.sub==='show'&&G.target===id&&G.card){const r=Math.random();return{t:G.card.strip&&r<.2?'notworn':r>.85?'skip':'done',_k:k,_w:6000}}
+    return null},
   onJoin(G,id){G.order.push(id)},
   onLeave(G,id){const a=act(G);if(!a.length)return;if(G.spinner===id||G.target===id){G.spinner=a[0];G.sub='spin';G.card=null;G.target=''}},
   act(G,from,a,ctx){const host=from===G.players[0].id;
@@ -86,7 +94,7 @@ Party({id:'flasche',music:'warm',hero:`<div class="heroart"><svg viewBox="0 0 60
     else if(v.sub==='spinning')banner='Die Flasche dreht sich …';
     else{banner=v.target===me?'Die Flasche zeigt auf dich!':'Getroffen: '+esc(api.P(v.target)?.n||'?');cls=v.target===me?'me':''}
     const seats=v.seats.map((id,i)=>{const p=api.P(id)||{n:'?'},a=(i*360/n-90)*Math.PI/180,x=50+40*Math.cos(a),y=50+40*Math.sin(a);
-      return`<span class="seat${v.sub!=='spin'&&v.sub!=='spinning'&&id===v.target?' hit':''}${id===v.spinner?' spin':''}" style="left:${x}%;top:${y}%">${esc(p.n)}${id===me?' (du)':''}${v.strip?' · 👕'+(v.nl-(v.strip[id]||0)):''}</span>`}).join('');
+      return`<span class="seat${v.sub!=='spin'&&v.sub!=='spinning'&&id===v.target?' hit':''}${id===v.spinner?' spin':''}" style="left:clamp(54px,${x}%,calc(100% - 54px));top:${y}%">${esc(p.n)}${id===me?' (du)':''}${v.strip?'<br>👕 '+(v.nl-(v.strip[id]||0)):''}</span>`}).join('');
     let below='';
     if(v.sub==='choose'&&v.target===me)below=`<div class="choose"><button class="cw" data-k="w">Wahrheit</button><button class="cp" data-k="p">Pflicht</button></div>`;
     else if(v.sub==='choose')below=`<div class="task"><div class="txt">${esc(api.P(v.target)?.n||'?')} wählt Wahrheit oder Pflicht …</div></div>`;

@@ -62,6 +62,8 @@ Party({id:'nhie',music:'club',hero:`<div class="heroart"><div style="margin-left
     if(a.t==='ans'&&G.sub==='vote'){G.ans[from]=!!a.y;if(act(G).every(id=>id in G.ans))reveal(G);return}
     if(a.t==='reveal'&&G.sub==='vote'&&from===G.players[0].id){reveal(G);return}
     if(a.t==='next'&&G.sub==='reveal'&&from===G.players[0].id){nextQ(G);return}},
+  botDelay:500,
+  bot(G,id){return G.sub==='vote'&&!(id in G.ans)?{t:'ans',y:Math.random()<.45}:null},
   onLeave(G,id){delete G.ans[id];if(G.sub==='vote'&&act(G).length&&act(G).every(x=>x in G.ans))reveal(G)},
   view(G,id){const rev=G.sub==='reveal';return{sub:G.sub,q:G.q,n:G.n,mine:id in G.ans?G.ans[id]:null,count:Object.keys(G.ans).length,total:act(G).length,
     ids:act(G),yes:rev?(G.opts.show==='namen'?Object.keys(G.ans).filter(k=>G.ans[k]):Object.keys(G.ans).filter(k=>G.ans[k]).length):null,
