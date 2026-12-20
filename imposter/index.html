@@ -43,6 +43,7 @@ h1,h2{letter-spacing:.02em}
 <main id="app"></main>
 <div class="dock hide" id="dock"><div></div></div>
 <script src="../lib/prompts.js"></script>
+<script src="../lib/prompts-mehr.js"></script>
 <script src="../lib/party.js"></script>
 <script>
 {
@@ -50,7 +51,8 @@ const CATS=Object.keys(PROMPTS.imposter).map(k=>[k,k]);
 const nm=(G,id)=>{const p=G.players.find(p=>p.id===id);return p?p.n:'?'};
 const act=G=>G.players.filter(p=>!p.left).map(p=>p.id);
 function round(G){const cats=G.opts.cats,cat=cats[Math.floor(Math.random()*cats.length)],words=PROMPTS.imposter[cat];
-  const word=words[Math.floor(Math.random()*words.length)],a=act(G);G.cat=cat;G.word=word;G.imp=a[Math.floor(Math.random()*a.length)];
+  G.used=G.used||[];let fresh=words.filter(w=>!G.used.includes(w));if(!fresh.length){G.used=G.used.filter(w=>!words.includes(w));fresh=words}
+  const word=fresh[Math.floor(Math.random()*fresh.length)],a=act(G);G.used.push(word);G.cat=cat;G.word=word;G.imp=a[Math.floor(Math.random()*a.length)];
   G.starter=a[Math.floor(Math.random()*a.length)];G.sub='cards';G.seen={};G.votes={};G.out='';G.guess='';G.n++;
   G.choices=shuffle([word,...shuffle(words.filter(w=>w!==word)).slice(0,7)]);G.log='Runde '+G.n+': Jeder schaut sich geheim seine Karte an.'}
 function tally(G){const t={};Object.values(G.votes).forEach(id=>t[id]=(t[id]||0)+1);const mx=Math.max(0,...Object.values(t)),top=Object.keys(t).filter(id=>t[id]===mx);

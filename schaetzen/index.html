@@ -35,6 +35,7 @@
 <main id="app"></main>
 <div class="dock hide" id="dock"><div></div></div>
 <script src="../lib/prompts.js"></script>
+<script src="../lib/prompts-mehr.js"></script>
 <script src="../lib/party.js"></script>
 <script>
 {
@@ -44,7 +45,7 @@ function nextQ(G){G.qi++;if(G.qi>=G.qs.length){G.ph='over';return}G.g={};G.sub='
 function reveal(G){G.sub='reveal';const ans=G.qs[G.qi][1];const rows=Object.entries(G.g).map(([id,g])=>({id,g,d:Math.abs(g-ans)})).sort((a,b)=>a.d-b.d);
   const ds=[...new Set(rows.map(r=>r.d))];G.pts={};rows.forEach(r=>{const rank=ds.indexOf(r.d);const p=rank===0?3:rank===1?2:rank===2?1:0;G.pts[r.id]=p;G.score[r.id]=(G.score[r.id]||0)+p})}
 Party({id:'schaetzen',music:'show',hero:`<div class="heroart"><div style="margin-left:-110px;width:220px;top:26px;text-align:center;font:400 54px/1 var(--head);color:#5fe0a0;text-shadow:0 5px 0 #0006">8.849 m</div><div style="margin-left:-110px;width:220px;top:100px;height:10px;border-radius:999px;background:#ffffff22"></div><div style="margin-left:-50px;top:92px;width:5px;height:26px;border-radius:3px;background:#ff4d6d"></div><div style="margin-left:14px;top:92px;width:5px;height:26px;border-radius:3px;background:#5fe0a0;box-shadow:0 0 12px #5fe0a0"></div><div style="margin-left:52px;top:92px;width:5px;height:26px;border-radius:3px;background:#7ec8ff"></div></div>`,title:'Schätzfragen',sub:'Wie hoch, wie viele, wann? Jeder tippt geheim seine Schätzung – wer am nächsten dran ist, bekommt die meisten Punkte. 2–12 Spieler.',min:2,max:12,lateJoin:true,
-  options:[{k:'n',label:'Anzahl Fragen',def:10,choices:[[5,'5'],[10,'10'],[15,'15'],[20,'20']]}],
+  options:[{k:'n',label:'Anzahl Fragen',def:10,choices:[[5,'5'],[10,'10'],[15,'15'],[20,'20'],[30,'30'],[50,'50']]}],
   rules:`<p>Eine Frage, jeder gibt geheim eine Zahl ein. Wenn alle getippt haben, wird aufgelöst: Am nächsten dran = 3 Punkte, Zweitnächster = 2, Dritter = 1. Gleich nah = gleich viele Punkte.</p>`,
   start(G){G.qs=shuffle(E.slice()).slice(0,G.opts.n);G.qi=-1;G.score={};nextQ(G)},
   act(G,from,a){
@@ -59,7 +60,7 @@ Party({id:'schaetzen',music:'show',hero:`<div class="heroart"><div style="margin
   onLeave(G,id){delete G.g[id];if(G.sub==='guess'&&act(G).length&&act(G).every(x=>x in G.g))reveal(G)},
   view(G,id){const q=G.qs[Math.min(G.qi,G.qs.length-1)],rev=G.sub==='reveal';return{ph:G.ph,sub:G.sub,qi:G.qi,n:G.qs.length,q:q[0],unit:q[2],ans:rev||G.ph==='over'?q[1]:null,
     mine:G.g[id],count:Object.keys(G.g).length,total:act(G).length,guesses:rev?G.g:null,pts:G.pts,score:G.score,ids:act(G)}},
-  render(v,el,api){const me=api.me,nmv=id=>esc(api.P(id)?.n||'?');
+  render(v,el,api){const fm=n=>/welchem Jahr/.test(v.q)?String(n):fmt(n);const me=api.me,nmv=id=>esc(api.P(id)?.n||'?');
     const old=el.querySelector('#num'),keep=old?{v:old.value,f:document.activeElement===old}:null;
     const k=v.qi+v.sub;if(window._k!==k){window._k=k;if(v.sub==='reveal'){sfx('reveal');if(v.pts&&v.pts[me]===3)FX.burst({n:110})}else sfx('pop')}
     const sc=`<div class="card"><h2>Punkte</h2><table>${v.ids.slice().sort((a,b)=>(v.score[b]||0)-(v.score[a]||0)).map(id=>`<tr><td>${nmv(id)}${id===me?' (du)':''}</td><td class="n">${v.score[id]||0}</td></tr>`).join('')}</table></div>`;
@@ -69,9 +70,9 @@ Party({id:'schaetzen',music:'show',hero:`<div class="heroart"><div style="margin
       api.dock(api.isHost?'<button class="pri" id="again">Neues Spiel</button>':'');const a=document.querySelector('#again');if(a)a.onclick=()=>api.toLobby();return}
     let body='';
     if(v.sub==='guess')body=`<div class="card"><label for="num">Deine Schätzung${v.unit?' ('+esc(v.unit)+')':''}</label><div class="inp"><input type="text" id="num" inputmode="decimal" autocomplete="off" placeholder="Zahl" value="${v.mine!==undefined?esc(String(v.mine).replace('.',',')):''}"><button class="pri" id="send">${v.mine!==undefined?'Ändern':'Tippen'}</button></div>
-      <p class="status-line">${v.count} von ${v.total} haben getippt${v.mine!==undefined?' · deine Schätzung: '+fmt(v.mine):''}</p></div>`;
+      <p class="status-line">${v.count} von ${v.total} haben getippt${v.mine!==undefined?' · deine Schätzung: '+fm(v.mine):''}</p></div>`;
     else{const rows=Object.entries(v.guesses).map(([id,g])=>({id,g,d:Math.abs(g-v.ans)})).sort((a,b)=>a.d-b.d);
-      body=`<div class="answer"><span class="status">Richtige Antwort</span><b>${fmt(v.ans)} ${esc(v.unit)}</b></div><div class="ladder">${rows.map(r=>`<div class="lrow${v.pts[r.id]===3?' p3':''}"><span>${nmv(r.id)}${r.id===me?' (du)':''}</span><span class="g">${fmt(r.g)} <span class="d">±${fmt(r.d)}</span></span><span class="pt">+${v.pts[r.id]||0}</span></div>`).join('')}</div>`}
+      body=`<div class="answer"><span class="status">Richtige Antwort</span><b>${fm(v.ans)} ${esc(v.unit)}</b></div><div class="ladder">${rows.map(r=>`<div class="lrow${v.pts[r.id]===3?' p3':''}"><span>${nmv(r.id)}${r.id===me?' (du)':''}</span><span class="g">${fm(r.g)} <span class="d">±${fmt(r.d)}</span></span><span class="pt">+${v.pts[r.id]||0}</span></div>`).join('')}</div>`}
     el.innerHTML=`<div class="qcard"><small>Frage ${v.qi+1} von ${v.n}</small><div class="t">${esc(v.q)}</div></div>${body}${sc}`;
     const inp=el.querySelector('#num');if(inp&&keep){inp.value=keep.v;if(keep.f)inp.focus()}
     const send=()=>{let raw=inp.value.trim().replace(/\s/g,'');if(raw.includes(','))raw=raw.replace(/\./g,'').replace(',','.');else if(/^\d+\.\d{3}(\.\d{3})*$/.test(raw))raw=raw.replace(/\./g,'');if(!raw)return;sfx('click');api.act({t:'guess',n:Number(raw)})};

@@ -14,6 +14,8 @@ index.html            Menü / Startseite mit allen Spielen (Kacheln)
 lib/party.js          Gemeinsame Multiplayer-Basis (Start, Lobby, Host-Logik, PeerJS, Sounds)
 lib/party.css         Gemeinsames Grund-Styling (Variablen setzt jede Spielseite selbst)
 lib/prompts.js        Inhalte: Wahrheit/Pflicht (inkl. Strip-Stufen), Wer würde eher, Imposter, Ich hab noch nie, Activity-Begriffe, Schätzfragen
+lib/prompts-mehr.js   Großer Nachschub zu prompts.js (wird danach geladen), ein Eintrag pro Zeile – neue Inhalte hier ergänzen
+tools/count_prompts.js  Zählt alle Inhalte, Ziel: mindestens 500 pro Spiel
 farbwechsel/          Kartenspiel nach UNO-Regeln          (nutzt lib/party.js)
 hellseher/            Stich-Ansage-Spiel nach Wizard-Regeln (nutzt lib/party.js)
 hellseher/cards.js    Illustrierte Kartenbilder als SVG (eigene Zeichnungen)
@@ -79,7 +81,7 @@ Bots: Spieler mit `bot:true` und ID `bot-…`. Der Host fragt nach jedem Update 
 2. **Host-Validierung:** Jede Aktion in `act()` prüfen: Ist der Spieler dran, ist der Zug erlaubt, existiert die Karte? Nie dem Client vertrauen.
 3. **Mobil zuerst:** Buttons mindestens 44 px hoch, Eingaben 16 px+, nichts darf breiter als 360 px werden. Aktionen gehören in die untere Leiste (`api.dock`).
 4. **Marken:** Keine geschützten Namen, Logos oder Originalgrafiken (UNO, Wizard, Star Wars usw.). Die Regeln dürfen gleich sein, Name und Design bleiben eigen.
-5. **Spicy-Inhalte** in `lib/prompts.js` bleiben flirtend, aber nicht explizit, und immer freiwillig („Kneifen“ ist immer möglich).
+5. **Spicy-Inhalte** in `lib/prompts.js` und `lib/prompts-mehr.js` bleiben flirtend, aber nicht explizit, und immer freiwillig („Kneifen“ ist immer möglich).
 6. Menü-Kachel in `index.html` ergänzen, wenn ein neues Spiel dazukommt (Ordner + `href` + kleine Illustration + Spieleranzahl).
 7. Pfade relativ halten (`../lib/party.js`), damit es unter `/Stadtlandfluss/` funktioniert.
 
@@ -106,5 +108,5 @@ sed -n '/<script>/,/<\/script>/p' farbwechsel/index.html | sed '1d;$d' > /tmp/x.
 - Wiederbeitritt nach Verbindungsabbruch (Spieler-ID in localStorage merken und Zustand neu zuordnen).
 - Host-Wechsel, wenn der Host die Seite schließt.
 - Eigener TURN-Server oder Fallback für mobile Netze.
-- Mehr Inhalte in `lib/prompts.js`; weitere Spiele (z. B. Werwolf, Quiz mit Kategorien).
+- Weitere Spiele (z. B. Werwolf, Quiz mit Kategorien).
 - Schätzfragen: nur zeitlose Fakten verwenden (keine aktuellen Rekorde/Titel, die sich ändern können).
