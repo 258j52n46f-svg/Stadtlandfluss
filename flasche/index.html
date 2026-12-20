@@ -56,9 +56,16 @@ const act=G=>G.order.filter(id=>{const p=G.players.find(p=>p.id===id);return p&&
 function stripCard(G,id,other){const L=PROMPTS.strip.levels;G.strip=G.strip||{};const l=G.strip[id]||0;if(l>=L.length)return null;
   const t=L[l].t[Math.floor(Math.random()*L[l].t.length)];return{kind:'p',cat:'strip',text:t.replaceAll('{P}',other),strip:true,lvl:l,id:Date.now()+Math.random()}}
 const stripOn=G=>G.opts.cats.includes('strip');
+/* Strip-Bremse: gap = so viele eigene Karten müssen zwischen zwei Strip-Aufgaben liegen, ch = Chance danach */
+const TEMPO={langsam:{gap:4,ch:.4},mittel:{gap:2,ch:.5},schnell:{gap:1,ch:.6}};
+const tempo=G=>TEMPO[G.opts.tempo]||TEMPO.langsam;
+const stripReady=(G,id)=>((G.since||{})[id]||0)>=tempo(G).gap;
+/* Vor jeder neuen Karte: direkt nach einer Strip-Aufgabe ist immer Wahrheit dran */
+function nextKind(G,id,k){if(!stripOn(G))return k;G.since=G.since||{};G.after=G.after||{};const f=k==='p'&&!!G.after[id];G.after[id]=false;return f?'w':k}
+function countCard(G,id,c){if(!stripOn(G))return;G.since=G.since||{};G.after=G.after||{};if(c&&c.strip){G.since[id]=0;G.after[id]=true}else G.since[id]=(G.since[id]||0)+1}
 function draw(G,kind){const pool=[];for(const c of G.opts.cats)for(const t of PROMPTS[kind==='w'?'truth':'dare'][c]||[])pool.push(t);
-  if(kind==='p'&&stripOn(G)){const s=stripCard(G,G.target,nm(G,G.spinner));if(s&&(!pool.length||Math.random()<PROMPTS.strip.chance))return s}
-  if(!pool.length)pool.push(...PROMPTS[kind==='w'?'truth':'dare'].locker);
+  if(kind==='p'&&stripOn(G)&&stripReady(G,G.target)&&Math.random()<tempo(G).ch){const s=stripCard(G,G.target,nm(G,G.spinner));if(s)return s}
+  if(!pool.length)pool.push(...PROMPTS[kind==='w'?'truth':'dare'].spicy);
   let fresh=pool.filter(t=>!G.used.includes(kind+t));if(!fresh.length){G.used=G.used.filter(u=>u[0]!==kind);fresh=pool}
   const t=fresh[Math.floor(Math.random()*fresh.length)];G.used.push(kind+t);return{kind,text:t.replaceAll('{P}',nm(G,G.spinner)),id:Date.now()}}
 const BOTTLE=`<svg viewBox="0 0 60 200"><defs><linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#0f5a3a"/><stop offset=".35" stop-color="#3fb57f"/><stop offset=".6" stop-color="#1d7a50"/><stop offset="1" stop-color="#0b3f29"/></linearGradient></defs>
@@ -67,6 +74,7 @@ const BOTTLE=`<svg viewBox="0 0 60 200"><defs><linearGradient id="gl" x1="0" x2=
 let shown=null;
 Party({id:'flasche',music:'warm',hero:`<div class="heroart"><svg viewBox="0 0 60 200" style="width:46px;height:150px;margin-left:-23px;top:0;transform:rotate(62deg);transform-origin:50% 50%;filter:drop-shadow(0 12px 14px #000a);animation:spinb 6s ease-in-out infinite"><defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#0f5a3a"/><stop offset=".35" stop-color="#3fb57f"/><stop offset=".6" stop-color="#1d7a50"/><stop offset="1" stop-color="#0b3f29"/></linearGradient></defs><rect x="23" y="2" width="14" height="12" rx="3" fill="#d9a441"/><path d="M24 14H36V58Q36 74 50 86Q56 92 56 104V188Q56 198 46 198H14Q4 198 4 188V104Q4 92 10 86Q24 74 24 58Z" fill="url(#hg)" stroke="#08301f" stroke-width="2"/><rect x="8" y="118" width="44" height="40" rx="4" fill="#f3e3c3"/><path d="M14 100Q12 140 14 182" stroke="#ffffff55" stroke-width="4" fill="none"/></svg></div><style>@keyframes spinb{0%{transform:rotate(62deg)}60%{transform:rotate(422deg)}100%{transform:rotate(422deg)}}</style>`,title:'Flaschendrehen',sub:'Die Flasche entscheidet, wer dran ist – dann heißt es Wahrheit oder Pflicht. Alle sehen die Flasche gleichzeitig drehen. 3–10 Spieler.',min:2,max:10,lateJoin:true,
   options:[{k:'cats',label:'Kategorien',multi:true,def:['locker','freunde'],choices:CATS,note:'Bei Aufgaben mit anderen Personen ist immer der Dreher gemeint. Spicy nur für Erwachsene – jeder darf jederzeit kneifen. Strip 18+: Bei Pflicht wird Schritt für Schritt ausgezogen (Socken → Pulli → Hose → T-Shirt → BH/Unterhemd), das Spiel merkt sich, wer wo steht. Die Unterhose bleibt immer an.'},
+    {k:'tempo',label:'Strip-Tempo',def:'langsam',choices:[['langsam','Langsam'],['mittel','Mittel'],['schnell','Schnell']],note:'Nur wichtig, wenn Strip 18+ an ist. Nach jeder Strip-Aufgabe ist für dich erst eine Wahrheit dran. Insgesamt kommen mindestens 4 (langsam), 2 (mittel) oder 1 (schnell) normale Karten, bevor du wieder etwas ausziehst.'},
     {k:'mode',label:'Was passiert?',def:'wop',choices:[['wop','Getroffener wählt Wahrheit oder Pflicht'],['w','Immer Wahrheit'],['p','Immer Pflicht']]}],
   rules:`<p>Wer an der Reihe ist, dreht die Flasche. Auf wen sie zeigt, der muss eine Wahrheit beantworten oder eine Pflicht erfüllen. Danach dreht der Getroffene als Nächstes.</p>`,
   start(G){G.order=G.players.map(p=>p.id);G.spinner=G.order[Math.floor(Math.random()*G.order.length)];G.target='';G.angle=0;G.sub='spin';G.card=null;G.used=[];G.log=nm(G,G.spinner)+' dreht zuerst.'},
@@ -83,8 +91,8 @@ Party({id:'flasche',music:'warm',hero:`<div class="heroart"><svg viewBox="0 0 60
       const t=others[Math.floor(Math.random()*others.length)],idx=a2.indexOf(t),deg=idx*360/a2.length;
       const curMod=((G.angle%360)+360)%360;let delta=deg-curMod;if(delta<0)delta+=360;G.angle+=360*(3+Math.floor(Math.random()*3))+delta+(Math.random()*16-8);
       G.target=t;G.sub='spinning';G.seats=a2;G.log=nm(G,G.spinner)+' dreht die Flasche …';
-      ctx.later(()=>{if(G.sub!=='spinning')return;G.log='Die Flasche zeigt auf '+nm(G,t)+'!';if(G.opts.mode==='wop')G.sub='choose';else{G.card=draw(G,G.opts.mode);G.sub='show'}},3600);return}
-    if(a.t==='pick'&&G.sub==='choose'){if(from!==G.target&&!host)return;if(a.k!=='w'&&a.k!=='p')return;G.card=draw(G,a.k);G.sub='show';G.log=nm(G,G.target)+' wählt '+(a.k==='w'?'Wahrheit':'Pflicht')+'.';return}
+      ctx.later(()=>{if(G.sub!=='spinning')return;G.log='Die Flasche zeigt auf '+nm(G,t)+'!';if(G.opts.mode==='wop')G.sub='choose';else{G.card=draw(G,G.opts.mode);countCard(G,t,G.card);G.sub='show'}},3600);return}
+    if(a.t==='pick'&&G.sub==='choose'){if(from!==G.target&&!host)return;if(a.k!=='w'&&a.k!=='p')return;const k=nextKind(G,G.target,a.k);G.card=draw(G,k);countCard(G,G.target,G.card);G.sub='show';G.log=nm(G,G.target)+(k!==a.k?' hat gerade erst etwas ausgezogen – jetzt ist Wahrheit dran.':' wählt '+(k==='w'?'Wahrheit':'Pflicht')+'.');return}
     if(a.t==='notworn'&&G.sub==='show'&&G.card&&G.card.strip){if(from!==G.target&&!host)return;G.strip=G.strip||{};G.strip[G.target]=(G.card.lvl||0)+1;G.card=stripCard(G,G.target,nm(G,G.spinner))||draw(G,'p');G.log=nm(G,G.target)+' hat das nicht an – nächstes Teil.';return}
     if((a.t==='done'||a.t==='skip')&&G.sub==='show'){if(from!==G.target&&from!==G.spinner&&!host)return;if(a.t==='done'&&G.card&&G.card.strip){G.strip=G.strip||{};G.strip[G.target]=(G.card.lvl||0)+1}G.log=nm(G,G.target)+(a.t==='done'?' hat es gemacht!':' kneift!')+' Jetzt dreht '+nm(G,G.target)+'.';
       G.spinner=G.target;G.target='';G.card=null;G.sub='spin';return}},
