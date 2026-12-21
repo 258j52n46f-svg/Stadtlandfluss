@@ -72,6 +72,7 @@ Party({id:'imposter',music:'noir',hero:`<div class="heroart"><div style="width:7
       else{act(G).filter(id=>id!==G.imp).forEach(id=>G.score[id]=(G.score[id]||0)+1);G.log=nm(G,G.imp)+' tippt „'+a.w+'“ – falsch! Alle anderen bekommen +1.'}return}
     if(a.t==='next'&&host&&G.sub==='result'){round(G);return}},
   botDelay:600,botNote:'Nur zum Testen: Bots schauen ihre Karte an, stimmen zufällig ab und raten – Hinweis-Wörter sagen können sie nicht.',
+  secret:true,
   bot(G,id){const pick=l=>l[Math.floor(Math.random()*l.length)];
     if(G.sub==='cards')return G.seen[id]?null:{t:'seen'};
     if(G.sub==='vote')return G.votes[id]?null:{t:'vote',id:pick(act(G).filter(x=>x!==id))};
@@ -98,7 +99,7 @@ Party({id:'imposter',music:'noir',hero:`<div class="heroart"><div style="width:7
     const sc=v.ids.slice().sort((a,b)=>(v.score[b]||0)-(v.score[a]||0));
     el.innerHTML=`<div class="banner ${v.sub==='guess'&&v.imp===me?'me':''}">${banner}</div><p class="log">${esc(v.log)}</p>${body}
       <div class="card"><h2>Punkte</h2><table>${sc.map(id=>`<tr><td>${nmv(id)}${id===me?' (du)':''}</td><td class="n">${v.score[id]||0}</td></tr>`).join('')}</table></div>`;
-    const s=el.querySelector('#sec');if(s)s.onclick=()=>{window._open=!window._open;if(window._open){sfx('reveal');api.act({t:'seen'})}else api.act({t:'_noop'});};
+    const s=el.querySelector('#sec');if(s)s.onclick=()=>{window._open=!window._open;if(window._open){sfx('reveal');api.act({t:'_noop'})}else api.act({t:v.sub==='cards'?'seen':'_noop'});};
     el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{sfx('click');api.act({t:'vote',id:b.dataset.v})});
     el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{sfx('reveal');api.act({t:'guess',w:b.dataset.g})});
     if(api.isHost)api.dock(v.sub==='cards'?`<button class="pri" id="sv">Abstimmung starten</button>`:v.sub==='vote'?`<button id="ev">Abstimmung beenden</button>`:v.sub==='result'?`<button class="pri" id="nx">Nächste Runde</button>`:'');else api.dock('');

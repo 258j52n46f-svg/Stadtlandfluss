@@ -17,8 +17,8 @@ try:
     b=p.chromium.launch(executable_path=exe if os.path.exists(exe) else None);ctx=b.new_context(viewport={"width":360,"height":800})
     ctx.route("**/peerjs.min.js",lambda r:r.fulfill(body=open(os.path.join(HERE,'fakepeer.js')).read(),content_type="application/javascript"));ctx.route("**/fonts.g*/**",lambda r:r.abort())
     pg=ctx.new_page();pg.set_default_timeout(5000);pg.on("pageerror",lambda e:errs.append(str(e)));pg.on("console",lambda m:m.type=='error' and 'ERR_FAILED' not in m.text and errs.append(m.text))
-    pg.goto(f"http://localhost:{PORT}/{game}/",wait_until="domcontentloaded");pg.fill("#pname","Tester");pg.click("#create");pg.wait_for_selector("#addbot")
-    for _ in range(n): pg.click("#addbot");pg.wait_for_timeout(80)
+    pg.goto(f"http://localhost:{PORT}/{game}/",wait_until="domcontentloaded");pg.fill("#pname","Tester");pg.click("#create");pg.wait_for_selector("#addp")
+    for _ in range(n): pg.locator("#addbot").evaluate("e=>e.click()");pg.wait_for_timeout(80)
     for c in ('spicy','strip'):
         l=pg.locator(f'[data-k="cats"][data-v="{c}"]:not(.on)')
         if l.count(): l.click();pg.wait_for_timeout(80)

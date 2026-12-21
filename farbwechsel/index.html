@@ -149,6 +149,7 @@ Party({id:'farbwechsel',music:'lounge',hero:`<div class="heroart">${[{id:1,c:'r'
     if(a.t==='draw'){if(G.drawn)return'Du hast schon gezogen';drawN(G,from,1);const c=hand[hand.length-1];
       if(c&&playable(G,c)){G.drawn={id:c.id};G.log=nm(G,from)+' zieht eine Karte – sie passt!'}else{G.log=nm(G,from)+' zieht eine Karte und passt.';adv(G,1)}return}
     if(a.t==='pass'){if(!G.drawn)return;G.drawn=null;G.log=nm(G,from)+' behält die Karte.';adv(G,1);return}},
+  secret:true,
   bot(G,id){if(G.ph!=='play'||G.sub==='roundEnd')return null;const h=G.hands[id]||[],me=cur(G)===id;
     const bestCol=()=>{const c={r:0,y:0,g:0,b:0};h.forEach(x=>{if(x.c!=='w')c[x.c]++});return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]};
     if(h.length<=2&&h.length>0&&!G.unoSaid[id]&&(me||G.unoVuln===id)&&Math.random()<.85)return{t:'uno'};

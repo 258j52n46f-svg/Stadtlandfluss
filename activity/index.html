@@ -62,6 +62,7 @@ Party({id:'activity',music:'show',hero:`<div class="heroart"><div style="margin-
   start(G){G.order=G.players.map(p=>p.id);G.turn=Math.floor(Math.random()*G.order.length)-1;G.used=[];G.score={};G.order.forEach(id=>G.score[id]=0);nextTurn(G)},
   onJoin(G,id){G.order.push(id);G.score[id]=0},
   botNote:'Nur zum Testen: Bots spielen ihren Zug automatisch durch und die Punkte sind zufällig. Wenn du dran bist, tippst du selbst an, wer es erraten hat.',
+  secret:true,
   bot(G,id){if(cur(G)!==id)return null;const k=[G.sub,G.turn,G.words.length].join('|');
     if(G.sub==='ready')return{t:'go',_k:k,_w:2000};
     if(G.sub==='run'){if(G.words.length>=4)return{t:'stop',_k:k,_w:800};const o=act(G).filter(x=>x!==id);

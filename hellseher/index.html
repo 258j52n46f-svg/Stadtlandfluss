@@ -114,6 +114,7 @@ Party({id:'hellseher',music:'mystic',hero:`<div class="heroart">${[{id:1,s:'b',v
       if(G.trick.length<N(G)){G.turn++;return}
       const w=winner(G.trick,G.trump);G.tricks[w]++;G.lastTrick={cards:G.trick,w};G.sub='trickEnd';G.log=nm(G,w)+' holt den Stich!';
       G.prevTrick={cards:G.trick,w};ctx.later(()=>{G.trick=[];G.turn=G.order.indexOf(w);G.lead=w;if(!G.hands[w].length)endRound(G);else G.sub='play'},2000);return}},
+  secret:true,
   bot(G,id){if(G.ph!=='play')return null;const cur=idOf(G,G.turn),h=G.hands[id]||[];
     if(G.sub==='trump'&&cur===id){const c={b:0,g:0,r:0,y:0};h.forEach(x=>{if(c[x.s]!==undefined)c[x.s]+=1+x.v/13});return{t:'trump',s:Object.keys(c).sort((a,b)=>c[b]-c[a])[0]}}
     if(G.sub==='bid'&&(cur===id||(G.opts.bids==='geheim'&&G.bids[id]===undefined))){if(G.bids[id]!==undefined)return null;
