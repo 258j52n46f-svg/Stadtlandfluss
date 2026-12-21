@@ -229,3 +229,5 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft
 .pairrow span{color:#ff4d7d}.pairrow .x{position:absolute;top:50%;right:8px;margin-top:-15px;width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;font-size:16px;box-shadow:none}
 #ccr{display:block;margin-top:6px;width:auto}
 .modal select{width:100%;min-height:46px;font-size:16px;margin-top:6px;border-radius:12px;background:var(--hi);color:var(--ink);border:1px solid var(--edge);padding:0 10px}
+
+.ccrow{display:flex;align-items:center;gap:6px;margin:6px 0}.ccrow .cc{min-height:32px;width:34px;padding:0;font-size:18px}
