@@ -63,9 +63,10 @@ const stripReady=(G,id)=>((G.since||{})[id]||0)>=tempo(G).gap;
 /* Vor jeder neuen Karte: direkt nach einer Strip-Aufgabe ist immer Wahrheit dran */
 function nextKind(G,id,k){if(!stripOn(G))return k;G.since=G.since||{};G.after=G.after||{};const f=k==='p'&&!!G.after[id];G.after[id]=false;return f?'w':k}
 function countCard(G,id,c){if(!stripOn(G))return;G.since=G.since||{};G.after=G.after||{};if(c&&c.strip){G.since[id]=0;G.after[id]=true}else G.since[id]=(G.since[id]||0)+1}
-const withP=(G,cat)=>{const o=act(G).filter(x=>x!==G.target);return nm(G,PAIR.pick(G,G.target,cat,o,o.includes(G.spinner)?G.spinner:(o[0]||G.spinner)))};
-function draw(G,kind){const pool=[];for(const c of G.opts.cats)for(const t of PROMPTS[kind==='w'?'truth':'dare'][c]||[])pool.push(t);
+const withP=(G,cat)=>{const o=act(G).filter(x=>x!==G.target),pid=PAIR.pick(G,G.target,cat,o,o.includes(G.spinner)?G.spinner:(o[0]||G.spinner));PAIR.used(G,G.target,pid);return nm(G,pid)};
+function draw(G,kind){const pool=[],cats=stripOn(G)&&!G.opts.cats.includes('spicy')?G.opts.cats.concat('spicy'):G.opts.cats;for(const c of cats)for(const t of PROMPTS[kind==='w'?'truth':'dare'][c]||[])pool.push(t);
   if(kind==='p'&&stripOn(G)&&stripReady(G,G.target)&&Math.random()<tempo(G).ch){const s=stripCard(G,G.target,withP(G,'strip'));if(s)return s}
+  if(kind==='p'&&stripOn(G)&&Math.random()<.75){const o=act(G).filter(x=>x!==G.target),b=PAIR.body(G,G.target,o,o.includes(G.spinner)?G.spinner:o[0]);if(b){PAIR.used(G,G.target,b.pid);return{kind,text:b.text.replaceAll('{P}',nm(G,b.pid)),id:Date.now()}}}
   const D=PROMPTS[kind==='w'?'truth':'dare'],catOf=t=>Object.keys(D).find(k=>D[k].includes(t))||'';
   if(PAIR.couple(G,G.target)){const cp=D.paare.filter(t=>!G.used.includes(kind+t));if(cp.length){const t=cp[Math.floor(Math.random()*cp.length)];G.used.push(kind+t);return{kind,text:t,id:Date.now()}}}
   if(PAIR.want(G,G.target)){const fp=pool.filter(t=>t.includes('{P}')&&PAIR.CATS.includes(catOf(t)));if(fp.length)pool.splice(0,pool.length,...fp)}
