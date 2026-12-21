@@ -62,7 +62,7 @@ const act=G=>G.order.filter(id=>{const p=G.players.find(p=>p.id===id);return p&&
 const cur=G=>G.order[G.turn%G.order.length];
 function nextTurn(G){for(let k=0;k<G.order.length;k++){G.turn=(G.turn+1)%G.order.length;if(act(G).includes(cur(G)))return}}
 function stripCard(G,id,other){const L=PROMPTS.strip.levels;G.strip=G.strip||{};const l=G.strip[id]||0;if(l>=L.length)return null;
-  const t=L[l].t[Math.floor(Math.random()*L[l].t.length)];return{kind:'p',cat:'strip',text:t.replaceAll('{P}',other),strip:true,lvl:l,id:Date.now()+Math.random()}}
+  const pid=PAIR.idOf(G,other),arr=PAIR.ladder(G,id,pid,L[l].t);const t=arr[Math.floor(Math.random()*arr.length)];return PAIR.tag(G,id,pid,{kind:'p',cat:'strip',text:t.replaceAll('{P}',other),strip:true,lvl:l,id:Date.now()+Math.random()},t)}
 const stripSel=G=>G.opts.cats.includes('strip');
 /* Aufwärmen: Strip erst nach G.opts.warm Minuten, bis dahin gilt Strip als aus (Spicy ist trotzdem dabei) */
 const stripOn=G=>stripSel(G)&&(!G.t0||Date.now()-G.t0>=(+G.opts.warm||0)*60000);
@@ -78,15 +78,18 @@ function draw(G,kind){return liveNote(G,draw0(G,kind))}
 function draw0(G,kind){const pool=[],cats=stripSel(G)&&!G.opts.cats.includes('spicy')?G.opts.cats.concat('spicy'):G.opts.cats;for(const c of cats.filter(c=>c!=='strip'||stripOn(G)))for(const t of PROMPTS[kind==='w'?'truth':'dare'][c]||[])pool.push({c,t});
   {const others=act(G).filter(id=>id!==cur(G)),f0=others.length?others[Math.floor(Math.random()*others.length)]:'';
    if(kind==='p'&&stripOn(G)&&stripReady(G,cur(G))&&Math.random()<tempo(G).ch){const pid=f0?PAIR.pick(G,cur(G),'strip',others,f0):'',s=stripCard(G,cur(G),pid?nm(G,pid):'jemand');if(s){PAIR.used(G,cur(G),pid);return s}}
-   if(kind==='p'&&stripOn(G)&&Math.random()<.75){const b=PAIR.body(G,cur(G),others,f0);if(b){PAIR.used(G,cur(G),b.pid);return{kind,cat:'strip',text:b.text.replaceAll('{P}',nm(G,b.pid)),id:Date.now()}}}
+   if(kind==='p'&&stripOn(G)&&Math.random()<.75){const b=PAIR.body(G,cur(G),others,f0);if(b){PAIR.used(G,cur(G),b.pid);return PAIR.tag(G,cur(G),b.pid,{kind,cat:'strip',text:b.text.replaceAll('{P}',nm(G,b.pid)),id:Date.now()},b.text)}}
    if(!pool.length)for(const t of PROMPTS[kind==='w'?'truth':'dare'].spicy)pool.push({c:'spicy',t})}
   let fresh=pool.filter(x=>!G.used.includes(kind+x.t));if(!fresh.length){G.used=G.used.filter(u=>u[0]!==kind);fresh=pool}
   const c0=cur(G);if(PAIR.couple(G,c0)){const cp=PROMPTS[kind==='w'?'truth':'dare'].paare.filter(t=>!G.used.includes(kind+t));if(cp.length)fresh=cp.map(t=>({c:'paare',t}))}
   else if(PAIR.want(G,c0)){const kiss=t=>/[Kk]uss|[Kk]üss|knutsch/.test(t);let fp=pool.filter(x=>['spicy','strip'].includes(x.c)&&x.t.includes('{P}'));const fk=fp.filter(x=>kind==='w'||kiss(x.t));if(fk.length)fp=fk;const f3=fp.filter(x=>!G.used.includes(kind+x.t));if(f3.length)fp=f3;if(fp.length)fresh=fp}
   if(PAIR.on(G)&&!PAIR.partner(G,c0)){const f2=fresh.filter(x=>x.c!=='paare');if(f2.length)fresh=f2}
+  const others=act(G).filter(id=>id!==c0),f=others.length?others[Math.floor(Math.random()*others.length)]:'',hot=['spicy','strip'];
+  /* Person zuerst wählen, dann nur Aufgaben, die zur erreichten Kuss-Stufe passen */
+  const pidHot=PAIR.pick(G,c0,'spicy',others,f);if(kind==='p'){const sp=fresh.filter(x=>hot.includes(x.c)),rest=fresh.filter(x=>!hot.includes(x.c)),lad=PAIR.ladder(G,c0,pidHot,sp,x=>x.t);const H=PAIR.heat(G,c0,pidHot),isNx=lad.length&&lad.every(x=>x.t.includes('{P}')&&PAIR.heatOf(x.t)===H+1);fresh=isNx?lad:lad.concat(rest)}
   const x=fresh[Math.floor(Math.random()*fresh.length)];G.used.push(kind+x.t);
-  const others=act(G).filter(id=>id!==c0),f=others.length?others[Math.floor(Math.random()*others.length)]:'',pid=PAIR.pick(G,c0,x.c,others,f),o=pid?nm(G,pid):'jemand';if(x.t.includes('{P}'))PAIR.used(G,c0,pid);
-  return{kind,cat:x.c,text:x.t.replaceAll('{P}',o),id:Date.now()}}
+  const pid=x.t.includes('{P}')?(hot.includes(x.c)?pidHot:PAIR.pick(G,c0,x.c,others,f)):'',o=pid?nm(G,pid):'jemand';if(pid)PAIR.used(G,c0,pid);
+  return PAIR.tag(G,c0,pid,{kind,cat:x.c,text:x.t.replaceAll('{P}',o),id:Date.now()},x.t)}
 Party({id:'wop',pairs:true,music:'club',hero:`<div class="heroart"><div style="width:96px;height:120px;margin-left:-104px;border-radius:16px;background:#31d7e8;color:#14081f;display:grid;place-items:center;font:400 24px/1.05 var(--head);text-align:center;transform:rotate(-9deg);box-shadow:0 16px 30px -8px #000c,0 0 30px #31d7e866;animation:float 3s ease-in-out infinite alternate">Wahr-<br>heit</div><div style="width:96px;height:120px;margin-left:8px;border-radius:16px;background:#ff3d8b;color:#fff;display:grid;place-items:center;font:400 24px/1 var(--head);transform:rotate(8deg);box-shadow:0 16px 30px -8px #000c,0 0 30px #ff3d8b66;animation:float 3s ease-in-out .4s infinite alternate">Pflicht</div></div>`,title:'Wahrheit oder Pflicht',sub:'Reihum wählt jeder: ehrliche Antwort oder Aufgabe. Mit Kategorien von locker bis spicy (18+). 2–8 Spieler.',min:2,max:8,lateJoin:true,
   options:[{k:'cats',label:'Kategorien',multi:true,def:['locker','freunde','peinlich'],choices:CATS,note:'Spicy ist nur für Erwachsene. Jeder darf jederzeit kneifen – niemand muss etwas machen, das er nicht will. Strip 18+: Bei Pflicht wird Schritt für Schritt ausgezogen (Socken → Pulli → Hose → T-Shirt → BH/Unterhemd), das Spiel merkt sich, wer wo steht. Die Unterhose bleibt immer an.'},
     {k:'mit',label:'Spicy mit …',def:'kreuz',choices:[['kreuz','Über Kreuz'],['partner','Eigener Partner'],['mix','Gemischt']],note:'Nur wichtig, wenn unten Paare festgelegt sind. Über Kreuz: Bei Spicy-, Strip- und Party-Aufgaben mit einer zweiten Person ist meist jemand aus dem anderen Paar dran (ca. 70 %), manchmal der eigene Partner. Zwischendurch kommen außerdem Paar-Aufgaben mit dem eigenen Partner. Kneifen geht immer.'},
@@ -106,7 +109,7 @@ Party({id:'wop',pairs:true,music:'club',hero:`<div class="heroart"><div style="w
     if(a.t==='pick'&&G.sub==='choose'){const k0=a.k==='r'?(Math.random()<.5?'w':'p'):a.k;if(k0!=='w'&&k0!=='p')return;const k=nextKind(G,c,k0);G.card=draw(G,k);countCard(G,c,G.card);G.sub='show';G.reroll=false;G.log=nm(G,c)+(k!==k0?' hat gerade erst etwas ausgezogen – jetzt ist Wahrheit dran.':' wählt '+(k==='w'?'Wahrheit':'Pflicht')+(a.k==='r'?' (Zufall)':'')+'.');return}
     if(a.t==='notworn'&&G.sub==='show'&&G.card&&G.card.strip){G.strip=G.strip||{};G.strip[c]=(G.card.lvl||0)+1;const others=act(G).filter(id=>id!==c);G.card=stripCard(G,c,others.length?nm(G,others[0]):'jemand')||draw(G,'p');G.log=nm(G,c)+' hat das nicht an – nächstes Teil.';return}
     if(a.t==='reroll'&&G.sub==='show'){if(G.reroll)return'Nur einmal tauschen pro Zug';G.card=draw(G,G.card.kind);if(G.card.strip)countCard(G,c,G.card);G.reroll=true;G.log=nm(G,c)+' tauscht die Karte.';return}
-    if((a.t==='done'||a.t==='skip')&&G.sub==='show'){G.stats[c]=G.stats[c]||{d:0,s:0};if(a.t==='done'){G.stats[c].d++;G.log=nm(G,c)+' hat es gemacht! 👏';if(G.card&&G.card.strip){G.strip=G.strip||{};G.strip[c]=(G.card.lvl||0)+1}}else{G.stats[c].s++;G.log=nm(G,c)+' '+STRAFE[G.opts.strafe]+'.'}
+    if((a.t==='done'||a.t==='skip')&&G.sub==='show'){G.stats[c]=G.stats[c]||{d:0,s:0};if(a.t==='done'){PAIR.done(G,c,G.card);G.stats[c].d++;G.log=nm(G,c)+' hat es gemacht! 👏';if(G.card&&G.card.strip){G.strip=G.strip||{};G.strip[c]=(G.card.lvl||0)+1}}else{G.stats[c].s++;G.log=nm(G,c)+' '+STRAFE[G.opts.strafe]+'.'}
       G.sub='choose';G.card=null;nextTurn(G);return}},
   view(G){return{sub:G.sub,turn:cur(G),card:G.card,stats:G.stats,order:act(G),reroll:G.reroll,log:G.log,strafe:G.opts.strafe,strip:stripOn(G)?(G.strip||{}):null,nl:PROMPTS.strip.levels.length}},
   render(v,el,api){const me=v.turn===api.me,tp=api.P(v.turn),host=api.isHost;

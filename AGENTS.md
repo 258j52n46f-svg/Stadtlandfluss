@@ -77,6 +77,8 @@ Ein Handy für alle: Startknopf `#solo` startet ohne PeerJS (`solo=true`, `myId=
 
 Paare (`pairs:true` in Wahrheit oder Pflicht und Flaschendrehen): Lobby-Karte „Paare“ speichert Namen in `G.opts.pairs` und localStorage `party-pairs`. `window.PAIR.pick()` wählt bei Spicy/Strip/Party, wer für `{P}` eingesetzt wird (Option `mit`: kreuz/partner/mix). Über Kreuz wird mit `party-cc` mitgezählt und ausgeglichen. `PAIR.couple()` mischt ca. 20 % Paar-Karten ein.
 
+Kuss-Leiter: `PAIR.heatOf(text)` stuft Pflicht-Aufgaben mit `{P}` ein (0–5: nichts, Wange/Hand, Hals/Körper, Mund kurz, Mund lang, Zungenkuss). Pro Namenspaar wird in localStorage `party-heat` gespeichert, wie weit das Paar ist (gilt für beide Spiele, alle Kategorien und über Spiele hinweg). Aufgaben dürfen höchstens eine Stufe darüber liegen (`PAIR.ladder`), zwei „Erledigt“ auf der nächsten Stufe heben die Stufe (`PAIR.done`). Eigene Partner sind ausgenommen. Aufwärmen: Option `warm` (Minuten), bis dahin ist Strip aus. Test-Simulation: siehe Kommentar bei `PAIR`.
+
 Bots: Spieler mit `bot:true` und ID `bot-…`. Der Host fragt nach jedem Update `cfg.bot(G,id)` und führt die Aktion verzögert über dieselbe `act()`-Validierung aus. Eine Bot-Aktion darf `_w` (eigene Wartezeit in ms) und `_k` (Schlüssel der Situation; ändert er sich, wird neu geplant) enthalten. Bots gibt es in allen Spielen außer Stadt Land Fluss (Schiffe versenken hat eigene Logik). In Imposter und Activity sind sie nur zum Testen gedacht.
 
 ## Regeln für Änderungen

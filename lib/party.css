@@ -231,3 +231,5 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft
 .modal select{width:100%;min-height:46px;font-size:16px;margin-top:6px;border-radius:12px;background:var(--hi);color:var(--ink);border:1px solid var(--edge);padding:0 10px}
 
 .ccrow{display:flex;align-items:center;gap:6px;margin:6px 0}.ccrow .cc{min-height:32px;width:34px;padding:0;font-size:18px}
+
+.ccbox{display:grid;gap:2px;padding:8px 10px;margin:6px 0;border-radius:12px;background:var(--hi);border:1px solid var(--edge)}.ccbox .ccrow{margin:0;justify-content:space-between}.ccbox .ccrow b{flex:1;text-align:center}

@@ -54,7 +54,7 @@ const CATS=PROMPTS.cats;
 const nm=(G,id)=>{const p=G.players.find(p=>p.id===id);return p?p.n:'?'};
 const act=G=>G.order.filter(id=>{const p=G.players.find(p=>p.id===id);return p&&!p.left});
 function stripCard(G,id,other){const L=PROMPTS.strip.levels;G.strip=G.strip||{};const l=G.strip[id]||0;if(l>=L.length)return null;
-  const t=L[l].t[Math.floor(Math.random()*L[l].t.length)];return{kind:'p',cat:'strip',text:t.replaceAll('{P}',other),strip:true,lvl:l,id:Date.now()+Math.random()}}
+  const pid=PAIR.idOf(G,other),arr=PAIR.ladder(G,id,pid,L[l].t);const t=arr[Math.floor(Math.random()*arr.length)];return PAIR.tag(G,id,pid,{kind:'p',cat:'strip',text:t.replaceAll('{P}',other),strip:true,lvl:l,id:Date.now()+Math.random()},t)}
 const stripSel=G=>G.opts.cats.includes('strip');
 /* Aufwärmen: Strip erst nach G.opts.warm Minuten, bis dahin gilt Strip als aus (Spicy ist trotzdem dabei) */
 const stripOn=G=>stripSel(G)&&(!G.t0||Date.now()-G.t0>=(+G.opts.warm||0)*60000);
@@ -70,14 +70,18 @@ const withP=(G,cat)=>{const o=act(G).filter(x=>x!==G.target),pid=PAIR.pick(G,G.t
 function draw(G,kind){return liveNote(G,draw0(G,kind))}
 function draw0(G,kind){const pool=[],cats=stripSel(G)&&!G.opts.cats.includes('spicy')?G.opts.cats.concat('spicy'):G.opts.cats;for(const c of cats.filter(c=>c!=='strip'||stripOn(G)))for(const t of PROMPTS[kind==='w'?'truth':'dare'][c]||[])pool.push(t);
   if(kind==='p'&&stripOn(G)&&stripReady(G,G.target)&&Math.random()<tempo(G).ch){const s=stripCard(G,G.target,withP(G,'strip'));if(s)return s}
-  if(kind==='p'&&stripOn(G)&&Math.random()<.75){const o=act(G).filter(x=>x!==G.target),b=PAIR.body(G,G.target,o,o.includes(G.spinner)?G.spinner:o[0]);if(b){PAIR.used(G,G.target,b.pid);return{kind,text:b.text.replaceAll('{P}',nm(G,b.pid)),id:Date.now()}}}
+  if(kind==='p'&&stripOn(G)&&Math.random()<.75){const o=act(G).filter(x=>x!==G.target),b=PAIR.body(G,G.target,o,o.includes(G.spinner)?G.spinner:o[0]);if(b){PAIR.used(G,G.target,b.pid);return PAIR.tag(G,G.target,b.pid,{kind,text:b.text.replaceAll('{P}',nm(G,b.pid)),id:Date.now()},b.text)}}
   const D=PROMPTS[kind==='w'?'truth':'dare'],catOf=t=>Object.keys(D).find(k=>D[k].includes(t))||'';
   if(PAIR.couple(G,G.target)){const cp=D.paare.filter(t=>!G.used.includes(kind+t));if(cp.length){const t=cp[Math.floor(Math.random()*cp.length)];G.used.push(kind+t);return{kind,text:t,id:Date.now()}}}
   if(PAIR.want(G,G.target)){const kiss=t=>/[Kk]uss|[Kk]üss|knutsch/.test(t);let fp=pool.filter(t=>t.includes('{P}')&&['spicy','strip'].includes(catOf(t)));const fk=fp.filter(t=>kind==='w'||kiss(t));if(fk.length)fp=fk;if(fp.length)pool.splice(0,pool.length,...fp)}
   if(PAIR.on(G)&&!PAIR.partner(G,G.target)){const p2=pool.filter(t=>!D.paare.includes(t));if(p2.length)pool.splice(0,pool.length,...p2)}
   if(!pool.length)pool.push(...PROMPTS[kind==='w'?'truth':'dare'].spicy);
+  const o0=act(G).filter(x=>x!==G.target),fb=o0.includes(G.spinner)?G.spinner:(o0[0]||G.spinner),pidHot=PAIR.pick(G,G.target,'spicy',o0,fb),hot=t=>['spicy','strip'].includes(catOf(t));
+  if(kind==='p'){const sp=pool.filter(hot),rest=pool.filter(t=>!hot(t)),lad=PAIR.ladder(G,G.target,pidHot,sp);const H=PAIR.heat(G,G.target,pidHot),isNx=lad.length&&lad.every(t=>t.includes('{P}')&&PAIR.heatOf(t)===H+1);pool.splice(0,pool.length,...(isNx?lad:lad.concat(rest)))}
   let fresh=pool.filter(t=>!G.used.includes(kind+t));if(!fresh.length){G.used=G.used.filter(u=>u[0]!==kind);fresh=pool}
-  const t=fresh[Math.floor(Math.random()*fresh.length)];G.used.push(kind+t);return{kind,text:t.includes('{P}')?t.replaceAll('{P}',withP(G,catOf(t))):t,id:Date.now()}}
+  const t=fresh[Math.floor(Math.random()*fresh.length)];G.used.push(kind+t);
+  let pid='';if(t.includes('{P}')){if(hot(t))pid=pidHot;else{const p2=PAIR.pick(G,G.target,catOf(t),o0,fb);pid=p2}PAIR.used(G,G.target,pid)}
+  return PAIR.tag(G,G.target,pid,{kind,text:pid?t.replaceAll('{P}',nm(G,pid)):t,id:Date.now()},t)}
 const BOTTLE=`<svg viewBox="0 0 60 200"><defs><linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#0f5a3a"/><stop offset=".35" stop-color="#3fb57f"/><stop offset=".6" stop-color="#1d7a50"/><stop offset="1" stop-color="#0b3f29"/></linearGradient></defs>
   <rect x="23" y="2" width="14" height="12" rx="3" fill="#d9a441"/><path d="M24 14 H36 V58 Q36 74 50 86 Q56 92 56 104 V188 Q56 198 46 198 H14 Q4 198 4 188 V104 Q4 92 10 86 Q24 74 24 58 Z" fill="url(#gl)" stroke="#08301f" stroke-width="2"/>
   <rect x="8" y="118" width="44" height="40" rx="4" fill="#f3e3c3"/><rect x="12" y="130" width="36" height="5" rx="2" fill="#b5523b"/><rect x="16" y="140" width="28" height="4" rx="2" fill="#8a6d47"/><path d="M14 100 Q12 140 14 182" stroke="#ffffff55" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
@@ -106,7 +110,7 @@ Party({id:'flasche',pairs:true,music:'warm',hero:`<div class="heroart"><svg view
       ctx.later(()=>{if(G.sub!=='spinning')return;G.log='Die Flasche zeigt auf '+nm(G,t)+'!';if(G.opts.mode==='wop')G.sub='choose';else{G.card=draw(G,G.opts.mode);countCard(G,t,G.card);G.sub='show'}},3600);return}
     if(a.t==='pick'&&G.sub==='choose'){if(from!==G.target&&!host)return;if(a.k!=='w'&&a.k!=='p')return;const k=nextKind(G,G.target,a.k);G.card=draw(G,k);countCard(G,G.target,G.card);G.sub='show';G.log=nm(G,G.target)+(k!==a.k?' hat gerade erst etwas ausgezogen – jetzt ist Wahrheit dran.':' wählt '+(k==='w'?'Wahrheit':'Pflicht')+'.');return}
     if(a.t==='notworn'&&G.sub==='show'&&G.card&&G.card.strip){if(from!==G.target&&!host)return;G.strip=G.strip||{};G.strip[G.target]=(G.card.lvl||0)+1;G.card=stripCard(G,G.target,nm(G,G.spinner))||draw(G,'p');G.log=nm(G,G.target)+' hat das nicht an – nächstes Teil.';return}
-    if((a.t==='done'||a.t==='skip')&&G.sub==='show'){if(from!==G.target&&from!==G.spinner&&!host)return;if(a.t==='done'&&G.card&&G.card.strip){G.strip=G.strip||{};G.strip[G.target]=(G.card.lvl||0)+1}G.log=nm(G,G.target)+(a.t==='done'?' hat es gemacht!':' kneift!')+' Jetzt dreht '+nm(G,G.target)+'.';
+    if((a.t==='done'||a.t==='skip')&&G.sub==='show'){if(from!==G.target&&from!==G.spinner&&!host)return;if(a.t==='done')PAIR.done(G,G.target,G.card);if(a.t==='done'&&G.card&&G.card.strip){G.strip=G.strip||{};G.strip[G.target]=(G.card.lvl||0)+1}G.log=nm(G,G.target)+(a.t==='done'?' hat es gemacht!':' kneift!')+' Jetzt dreht '+nm(G,G.target)+'.';
       G.spinner=G.target;G.target='';G.card=null;G.sub='spin';return}},
   view(G){return{sub:G.sub,spinner:G.spinner,target:G.target,angle:G.angle,card:G.card,seats:G.sub==='spin'?act(G):(G.seats||act(G)),log:G.log,strip:stripOn(G)?(G.strip||{}):null,nl:PROMPTS.strip.levels.length}},
   render(v,el,api){const me=api.me,n=v.seats.length;
