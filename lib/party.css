@@ -224,3 +224,8 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft
 .passbar .ava{width:28px;height:28px;font-size:14px}
 .card.pass{display:grid;justify-items:center;gap:8px;text-align:center;padding:36px 18px;margin-top:20px}.card.pass .ava.big{width:84px;height:84px;font-size:38px}
 .modal input{width:100%;margin-top:6px}
+
+.pairs{display:grid;gap:8px;margin-bottom:10px}.pairrow{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 40px;border-radius:14px;background:var(--hi);border:1px solid var(--edge)}
+.pairrow span{color:#ff4d7d}.pairrow .x{position:absolute;top:50%;right:8px;margin-top:-15px;width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;font-size:16px;box-shadow:none}
+#ccr{display:block;margin-top:6px;width:auto}
+.modal select{width:100%;min-height:46px;font-size:16px;margin-top:6px;border-radius:12px;background:var(--hi);color:var(--ink);border:1px solid var(--edge);padding:0 10px}

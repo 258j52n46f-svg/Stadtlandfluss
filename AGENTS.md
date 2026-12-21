@@ -75,6 +75,8 @@ Party({
 
 Ein Handy für alle: Startknopf `#solo` startet ohne PeerJS (`solo=true`, `myId='me'`). In der Lobby fügt „+ Spieler“ (`_addp`) Spieler mit Namen hinzu: `loc:true` = spielt an diesem Handy, `bot:true` = Bot. Wer am Handy dran ist, ermittelt party.js über `cfg.bot(G,id)` (gibt es eine Aktion, ist der Spieler dran); das Spiel wird dann mit `api.me` = dieser Spieler gezeichnet. Kein lokaler Spieler dran → zurück zum Host (für Host-Knöpfe wie „Nächste Frage“). `secret:true` im Spiel zeigt vor jedem Wechsel „Gib das Handy an …“ (Farbwechsel, Hellseher, Imposter, Activity, Schätzfragen). Lokale Spieler gehen auch gemischt mit Spielern auf eigenen Handys. Test: `python3 tools/handy_test.py wop 3 0 30` (Spiel, Spieler am Handy, Bots, Sekunden).
 
+Paare (`pairs:true` in Wahrheit oder Pflicht und Flaschendrehen): Lobby-Karte „Paare“ speichert Namen in `G.opts.pairs` und localStorage `party-pairs`. `window.PAIR.pick()` wählt bei Spicy/Strip/Party, wer für `{P}` eingesetzt wird (Option `mit`: kreuz/partner/mix). Über Kreuz wird mit `party-cc` mitgezählt und ausgeglichen. `PAIR.couple()` mischt ca. 20 % Paar-Karten ein.
+
 Bots: Spieler mit `bot:true` und ID `bot-…`. Der Host fragt nach jedem Update `cfg.bot(G,id)` und führt die Aktion verzögert über dieselbe `act()`-Validierung aus. Eine Bot-Aktion darf `_w` (eigene Wartezeit in ms) und `_k` (Schlüssel der Situation; ändert er sich, wird neu geplant) enthalten. Bots gibt es in allen Spielen außer Stadt Land Fluss (Schiffe versenken hat eigene Logik). In Imposter und Activity sind sie nur zum Testen gedacht.
 
 ## Regeln für Änderungen
