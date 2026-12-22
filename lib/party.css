@@ -233,3 +233,5 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft
 .ccrow{display:flex;align-items:center;gap:6px;margin:6px 0}.ccrow .cc{min-height:32px;width:34px;padding:0;font-size:18px}
 
 .ccbox{display:grid;gap:2px;padding:8px 10px;margin:6px 0;border-radius:12px;background:var(--hi);border:1px solid var(--edge)}.ccbox .ccrow{margin:0;justify-content:space-between}.ccbox .ccrow b{flex:1;text-align:center}
+
+.secret{margin-top:12px;padding:12px;border-radius:14px;border:1px dashed var(--edge);background:#0004}.secret .seg{display:flex;flex-wrap:wrap;gap:6px}.secret .seg button{flex:1 1 30%;min-height:40px;font-size:13px;padding:4px 8px}.secret .seg button.on{background:var(--acc,#ff3d8b);color:#fff}
