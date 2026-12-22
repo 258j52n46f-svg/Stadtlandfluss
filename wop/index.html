@@ -75,19 +75,19 @@ const stripReady=(G,id)=>((G.since||{})[id]||0)>=tempo(G).gap;
 function nextKind(G,id,k){if(!stripOn(G))return k;G.since=G.since||{};G.after=G.after||{};const f=k==='p'&&!!G.after[id];G.after[id]=false;return f?'w':k}
 function countCard(G,id,c){if(!stripOn(G))return;G.since=G.since||{};G.after=G.after||{};if(c&&c.strip){G.since[id]=0;G.after[id]=true}else G.since[id]=(G.since[id]||0)+1}
 function draw(G,kind){return liveNote(G,draw0(G,kind))}
-function draw0(G,kind){const pool=[],cats=stripSel(G)&&!G.opts.cats.includes('spicy')?G.opts.cats.concat('spicy'):G.opts.cats;for(const c of cats.filter(c=>c!=='strip'||stripOn(G)))for(const t of PROMPTS[kind==='w'?'truth':'dare'][c]||[])pool.push({c,t});
+function draw0(G,kind){let urg='';const pool=[],cats=stripSel(G)&&!G.opts.cats.includes('spicy')?G.opts.cats.concat('spicy'):G.opts.cats;for(const c of cats.filter(c=>c!=='strip'||stripOn(G)))for(const t of PROMPTS[kind==='w'?'truth':'dare'][c]||[])pool.push({c,t});
   {const others=act(G).filter(id=>id!==cur(G)),f0=others.length?others[Math.floor(Math.random()*others.length)]:'';
-   const urg=kind==='p'&&PAIR.urgent(G,cur(G));
+   urg=kind==='p'?PAIR.urgent(G,cur(G)):'';
    if(!urg&&kind==='p'&&stripOn(G)&&stripReady(G,cur(G))&&Math.random()<tempo(G).ch){const pid=f0?PAIR.pick(G,cur(G),'strip',others,f0):'',s=stripCard(G,cur(G),pid?nm(G,pid):'jemand');if(s){PAIR.used(G,cur(G),pid);return s}}
-   if(!urg&&kind==='p'&&stripOn(G)&&Math.random()<.75){const b=PAIR.body(G,cur(G),others,f0);if(b){PAIR.used(G,cur(G),b.pid);return PAIR.tag(G,cur(G),b.pid,{kind,cat:'strip',text:b.text.replaceAll('{P}',nm(G,b.pid)),id:Date.now()},b.text)}}
+   if(!urg&&kind==='p'&&stripOn(G)&&Math.random()<.55){const b=PAIR.body(G,cur(G),others,f0);if(b){PAIR.used(G,cur(G),b.pid);return PAIR.tag(G,cur(G),b.pid,{kind,cat:'strip',text:b.text.replaceAll('{P}',nm(G,b.pid)),id:Date.now()},b.text)}}
    if(!pool.length)for(const t of PROMPTS[kind==='w'?'truth':'dare'].spicy)pool.push({c:'spicy',t})}
   let fresh=pool.filter(x=>!G.used.includes(kind+x.t));if(!fresh.length){G.used=G.used.filter(u=>u[0]!==kind);fresh=pool}
   const c0=cur(G);if(PAIR.couple(G,c0)){const cp=PROMPTS[kind==='w'?'truth':'dare'].paare.filter(t=>!G.used.includes(kind+t));if(cp.length)fresh=cp.map(t=>({c:'paare',t}))}
-  else if(PAIR.want(G,c0)){const kiss=t=>/[Kk]uss|[Kk]üss|knutsch/.test(t);let fp=pool.filter(x=>['spicy','strip'].includes(x.c)&&x.t.includes('{P}'));const fk=fp.filter(x=>kind==='w'||kiss(x.t));if(fk.length)fp=fk;const f3=fp.filter(x=>!G.used.includes(kind+x.t));if(f3.length)fp=f3;if(fp.length)fresh=fp}
+  else if(PAIR.want(G,c0)||urg){const kiss=t=>/[Kk]uss|[Kk]üss|knutsch/.test(t);let fp=pool.filter(x=>['spicy','strip'].includes(x.c)&&x.t.includes('{P}'));const fk=fp.filter(x=>kind==='w'||kiss(x.t));if(fk.length)fp=fk;const f3=fp.filter(x=>!G.used.includes(kind+x.t));if(f3.length)fp=f3;if(fp.length)fresh=fp}
   if(PAIR.on(G)&&!PAIR.partner(G,c0)){const f2=fresh.filter(x=>x.c!=='paare');if(f2.length)fresh=f2}
   const others=act(G).filter(id=>id!==c0),f=others.length?others[Math.floor(Math.random()*others.length)]:'',hot=['spicy','strip'];
   /* Person zuerst wählen, dann nur Aufgaben, die zur erreichten Kuss-Stufe passen */
-  const pidHot=PAIR.pick(G,c0,'spicy',others,f);if(kind==='p'){const sp=fresh.filter(x=>hot.includes(x.c)),rest=fresh.filter(x=>!hot.includes(x.c)),lad=PAIR.ladder(G,c0,pidHot,sp,x=>x.t);const H=PAIR.heat(G,c0,pidHot),isNx=lad.length&&lad.every(x=>x.t.includes('{P}')&&PAIR.heatOf(x.t)===H+1);fresh=isNx?lad:lad.concat(rest)}
+  const pidHot=urg&&others.includes(urg)?urg:PAIR.pick(G,c0,'spicy',others,f);if(kind==='p'){const sp=fresh.filter(x=>hot.includes(x.c)),rest=fresh.filter(x=>!hot.includes(x.c)),lad=PAIR.ladder(G,c0,pidHot,sp,x=>x.t);const H=PAIR.heat(G,c0,pidHot),isNx=lad.length&&lad.every(x=>x.t.includes('{P}')&&PAIR.heatOf(x.t)===H+1);fresh=isNx?lad:lad.concat(rest);if(!fresh.length){const all=[];for(const c of cats)for(const t of PROMPTS.dare[c]||[])all.push({c,t});fresh=PAIR.ladder(G,c0,pidHot,all,x=>x.t).filter(x=>!G.used.includes(kind+x.t));if(!fresh.length)fresh=all.filter(x=>!x.t.includes('{P}'))}}
   const x=fresh[Math.floor(Math.random()*fresh.length)];G.used.push(kind+x.t);
   const pid=x.t.includes('{P}')?(hot.includes(x.c)?pidHot:PAIR.pick(G,c0,x.c,others,f)):'',o=pid?nm(G,pid):'jemand';if(pid)PAIR.used(G,c0,pid);
   return PAIR.tag(G,c0,pid,{kind,cat:x.c,text:x.t.replaceAll('{P}',o),id:Date.now()},x.t)}

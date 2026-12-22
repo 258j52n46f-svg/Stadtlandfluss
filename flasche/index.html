@@ -69,16 +69,16 @@ function countCard(G,id,c){if(!stripOn(G))return;G.since=G.since||{};G.after=G.a
 const withP=(G,cat)=>{const o=act(G).filter(x=>x!==G.target),pid=PAIR.pick(G,G.target,cat,o,o.includes(G.spinner)?G.spinner:(o[0]||G.spinner));PAIR.used(G,G.target,pid);return nm(G,pid)};
 function draw(G,kind){return liveNote(G,draw0(G,kind))}
 function draw0(G,kind){const pool=[],cats=stripSel(G)&&!G.opts.cats.includes('spicy')?G.opts.cats.concat('spicy'):G.opts.cats;for(const c of cats.filter(c=>c!=='strip'||stripOn(G)))for(const t of PROMPTS[kind==='w'?'truth':'dare'][c]||[])pool.push(t);
-  const urg=kind==='p'&&PAIR.urgent(G,G.target);
+  const urg=kind==='p'?PAIR.urgent(G,G.target):'';
   if(!urg&&kind==='p'&&stripOn(G)&&stripReady(G,G.target)&&Math.random()<tempo(G).ch){const s=stripCard(G,G.target,withP(G,'strip'));if(s)return s}
-  if(!urg&&kind==='p'&&stripOn(G)&&Math.random()<.75){const o=act(G).filter(x=>x!==G.target),b=PAIR.body(G,G.target,o,o.includes(G.spinner)?G.spinner:o[0]);if(b){PAIR.used(G,G.target,b.pid);return PAIR.tag(G,G.target,b.pid,{kind,text:b.text.replaceAll('{P}',nm(G,b.pid)),id:Date.now()},b.text)}}
+  if(!urg&&kind==='p'&&stripOn(G)&&Math.random()<.55){const o=act(G).filter(x=>x!==G.target),b=PAIR.body(G,G.target,o,o.includes(G.spinner)?G.spinner:o[0]);if(b){PAIR.used(G,G.target,b.pid);return PAIR.tag(G,G.target,b.pid,{kind,text:b.text.replaceAll('{P}',nm(G,b.pid)),id:Date.now()},b.text)}}
   const D=PROMPTS[kind==='w'?'truth':'dare'],catOf=t=>Object.keys(D).find(k=>D[k].includes(t))||'';
   if(PAIR.couple(G,G.target)){const cp=D.paare.filter(t=>!G.used.includes(kind+t));if(cp.length){const t=cp[Math.floor(Math.random()*cp.length)];G.used.push(kind+t);return{kind,text:t,id:Date.now()}}}
-  if(PAIR.want(G,G.target)){const kiss=t=>/[Kk]uss|[Kk]üss|knutsch/.test(t);let fp=pool.filter(t=>t.includes('{P}')&&['spicy','strip'].includes(catOf(t)));const fk=fp.filter(t=>kind==='w'||kiss(t));if(fk.length)fp=fk;if(fp.length)pool.splice(0,pool.length,...fp)}
+  if(PAIR.want(G,G.target)||urg){const kiss=t=>/[Kk]uss|[Kk]üss|knutsch/.test(t);let fp=pool.filter(t=>t.includes('{P}')&&['spicy','strip'].includes(catOf(t)));const fk=fp.filter(t=>kind==='w'||kiss(t));if(fk.length)fp=fk;if(fp.length)pool.splice(0,pool.length,...fp)}
   if(PAIR.on(G)&&!PAIR.partner(G,G.target)){const p2=pool.filter(t=>!D.paare.includes(t));if(p2.length)pool.splice(0,pool.length,...p2)}
   if(!pool.length)pool.push(...PROMPTS[kind==='w'?'truth':'dare'].spicy);
-  const o0=act(G).filter(x=>x!==G.target),fb=o0.includes(G.spinner)?G.spinner:(o0[0]||G.spinner),pidHot=PAIR.pick(G,G.target,'spicy',o0,fb),hot=t=>['spicy','strip'].includes(catOf(t));
-  if(kind==='p'){const sp=pool.filter(hot),rest=pool.filter(t=>!hot(t)),lad=PAIR.ladder(G,G.target,pidHot,sp);const H=PAIR.heat(G,G.target,pidHot),isNx=lad.length&&lad.every(t=>t.includes('{P}')&&PAIR.heatOf(t)===H+1);pool.splice(0,pool.length,...(isNx?lad:lad.concat(rest)))}
+  const o0=act(G).filter(x=>x!==G.target),fb=o0.includes(G.spinner)?G.spinner:(o0[0]||G.spinner),pidHot=urg&&o0.includes(urg)?urg:PAIR.pick(G,G.target,'spicy',o0,fb),hot=t=>['spicy','strip'].includes(catOf(t));
+  if(kind==='p'){const sp=pool.filter(hot),rest=pool.filter(t=>!hot(t)),lad=PAIR.ladder(G,G.target,pidHot,sp);const H=PAIR.heat(G,G.target,pidHot),isNx=lad.length&&lad.every(t=>t.includes('{P}')&&PAIR.heatOf(t)===H+1);pool.splice(0,pool.length,...(isNx?lad:lad.concat(rest)));if(!pool.length){const all=[];for(const c of cats)for(const t of PROMPTS.dare[c]||[])all.push(t);pool.push(...PAIR.ladder(G,G.target,pidHot,all));if(!pool.length)pool.push(...all.filter(t=>!t.includes('{P}')))}}
   let fresh=pool.filter(t=>!G.used.includes(kind+t));if(!fresh.length){G.used=G.used.filter(u=>u[0]!==kind);fresh=pool}
   const t=fresh[Math.floor(Math.random()*fresh.length)];G.used.push(kind+t);
   let pid='';if(t.includes('{P}')){if(hot(t))pid=pidHot;else{const p2=PAIR.pick(G,G.target,catOf(t),o0,fb);pid=p2}PAIR.used(G,G.target,pid)}
